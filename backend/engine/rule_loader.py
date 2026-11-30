@@ -6,118 +6,15 @@ from datetime import date, datetime
 from pathlib import Path
 from typing import Any
 
-try:
-    import yaml  # type: ignore
-except ImportError:  # pragma: no cover - fallback for minimal test sandboxes without PyYAML
-    yaml = None
+import yaml
 
 
 class RuleValidationError(ValueError):
     """Raised when a scheme YAML violates required schema or source_url CI invariants."""
 
 
-def _parse_scalar(val: str) -> Any:
-    v = val.strip()
-    if v in {"null", "Null", "NULL", "~", ""}:
-        return None
-    if v in {"true", "True", "TRUE"}:
-        return True
-    if v in {"false", "False", "FALSE"}:
-        return False
-    if (v.startswith('"') and v.endswith('"')) or (v.startswith("'") and v.endswith("'")):
-        return v[1:-1]
-    if v.startswith("[") and v.endswith("]"):
-        inner = v[1:-1].strip()
-        if not inner:
-            return []
-        return [_parse_scalar(item) for item in inner.split(",")]
-    try:
-        if "." in v:
-            return float(v)
-        return int(v)
-    except ValueError:
-        return v
-
-
-def _fallback_yaml_load(text: str) -> Any:
-    """Minimal indentation-based YAML loader supporting dicts, lists, and scalars."""
-    raw_lines = []
-    for line in text.splitlines():
-        stripped = line.strip()
-        if not stripped or stripped.startswith("#"):
-            continue
-        indent = len(line) - len(line.lstrip(" "))
-        raw_lines.append((indent, stripped))
-
-    def parse_block(idx: int, min_indent: int) -> tuple[Any, int]:
-        if idx >= len(raw_lines):
-            return {}, idx
-        indent, content = raw_lines[idx]
-        if content.startswith("- "):
-            items = []
-            while idx < len(raw_lines):
-                cur_indent, cur_content = raw_lines[idx]
-                if cur_indent < indent or (cur_indent == indent and not cur_content.startswith("- ")):
-                    break
-                if cur_indent > indent:
-                    break
-                rest = cur_content[2:].strip()
-                idx += 1
-                if ":" in rest and not rest.startswith(('"', "'")):
-                    k, _, v = rest.partition(":")
-                    k = k.strip().strip('"').strip("'")
-                    item_dict: dict[str, Any] = {}
-                    if v.strip():
-                        item_dict[k] = _parse_scalar(v)
-                    else:
-                        sub, idx = parse_block(idx, cur_indent + 1)
-                        item_dict[k] = sub
-                    while idx < len(raw_lines) and raw_lines[idx][0] > cur_indent:
-                        sub_indent, sub_line = raw_lines[idx]
-                        if sub_line.startswith("- "):
-                            break
-                        sk, _, sv = sub_line.partition(":")
-                        sk = sk.strip().strip('"').strip("'")
-                        idx += 1
-                        if sv.strip():
-                            item_dict[sk] = _parse_scalar(sv)
-                        else:
-                            sub_val, idx = parse_block(idx, sub_indent + 1)
-                            item_dict[sk] = sub_val
-                    items.append(item_dict)
-                else:
-                    items.append(_parse_scalar(rest))
-            return items, idx
-        else:
-            mapping: dict[str, Any] = {}
-            while idx < len(raw_lines):
-                cur_indent, cur_content = raw_lines[idx]
-                if cur_indent < min_indent or cur_indent < indent:
-                    break
-                if cur_indent > indent or cur_content.startswith("- "):
-                    break
-                k, _, v = cur_content.partition(":")
-                k = k.strip().strip('"').strip("'")
-                idx += 1
-                if v.strip():
-                    mapping[k] = _parse_scalar(v)
-                else:
-                    if idx < len(raw_lines) and raw_lines[idx][0] > cur_indent:
-                        sub, idx = parse_block(idx, cur_indent + 1)
-                        mapping[k] = sub
-                    else:
-                        mapping[k] = None
-            return mapping, idx
-
-    result, _ = parse_block(0, 0)
-    return result
-
-
 def load_yaml_file(path: Path) -> Any:
-    text = path.read_text(encoding="utf-8")
-    if yaml is not None:
-        return yaml.safe_load(text)
-    return _fallback_yaml_load(text)
+    return yaml.safe_load(path.read_text(encoding="utf-8"))
 
 
 def validate_scheme_dict(scheme: dict[str, Any], file_name: str = "<memory>") -> dict[str, Any]:

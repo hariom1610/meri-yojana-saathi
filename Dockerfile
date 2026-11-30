@@ -14,7 +14,6 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY data ./data
 COPY backend ./backend
 COPY frontend ./frontend
-COPY tests ./tests
 
 # Create non-root user for container security
 RUN useradd -m appuser && chown -R appuser:appuser /app

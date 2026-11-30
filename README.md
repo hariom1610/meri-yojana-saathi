@@ -21,7 +21,7 @@ Open **`http://localhost:3000`** in your browser.
 
 ```bash
 python -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 uvicorn backend.main:app --host 0.0.0.0 --port 3000
 ```
 
@@ -58,8 +58,20 @@ Every file owns one clear responsibility:
 
 ---
 
-## Honest Prototype Limitations
+## Known limitations
 
-- **Mocked Government Status & SMS:** Rajasthan SSP/e-Mitra portals do not offer open public status APIs, so application lookups (`20260042`, `20260099`, `20260108`, `20260205`) and SMS delivery run locally in the prototype.
-- **Browser Web Speech vs. Production Dialect ASR:** Browser STT works well for Hindi/English demos without API keys, while noisy rural Hadoti/Marwari telephony requires plugging in Sarvam/Bhashini keys at the Finale.
-- **No Approval Authority:** Meri Yojana Saathi prepares accurate applications and guides grievance recovery; final eligibility and disbursement always remain with the concerned government department.
+- **Illustrative prototype scheme rules & sample kiosks:** The 6 YAML scheme files (`data/schemes/*.yaml`) and Rajasthan e-Mitra kiosks (`data/kiosks_rajasthan.yaml`) are prototype/sample datasets; always confirm current slabs and eligibility with the concerned department, e-Mitra, or helpline **181**.
+- **Mocked government status & SMS:** Rajasthan SSP/e-Mitra portals do not offer open public status APIs, so application lookups (`20260042`, `20260099`, `20260108`, `20260205`) and SMS delivery run locally in the prototype.
+- **Browser Web Speech vs. production dialect ASR:** Browser STT works well for Hindi/English demos without API keys (with Devanagari normalization), while noisy rural Hadoti/Marwari telephony requires live regional ASR/TTS wiring.
+- **No approval authority:** Meri Yojana Saathi prepares accurate applications and guides grievance recovery; final eligibility and disbursement always remain with the concerned government department.
+
+---
+
+## Prototype vs finale
+
+| Capability | Current Prototype (Round 2) | Finale Plan / Projection |
+| :--- | :--- | :--- |
+| **Speech (ASR / TTS)** | Browser Web Speech API (`hi-IN` STT, `en-IN` TTS) + Devanagari & dialect normalizer | Sarvam / Bhashini regional ASR & TTS with cached static audio prompts |
+| **NLU & Phrasing** | 100% local deterministic NLU + YAML rules (zero external LLM calls) | Claude Haiku (slot extraction) + Sonnet (complex phrasing); eligibility remains deterministic YAML |
+| **Telephony & SMS** | Browser Phone Simulator + local mock SMS inbox & 9 AM–9 PM callback scheduler | Exotel / Twilio SIP toll-free telephony & DLT SMS gateway |
+| **Storage & Status** | In-memory 30-min session store + SQLite consent DB + mock application statuses | Redis session store + encrypted PostgreSQL + authorized state portal status connectors |
