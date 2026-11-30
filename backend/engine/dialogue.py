@@ -348,13 +348,28 @@ class DialogueOrchestrator:
 
         # --- STAGE 5: PAPERS -> APPLY ---
         if session.stage == CallStage.PAPERS:
+            ack = ""
             if session.checklist and session.current_doc_index < len(session.checklist):
                 doc = session.checklist[session.current_doc_index]
-                doc.status = "have" if nlu.is_yes else "missing"
+                doc_name = doc.name_en if lang == "en" else doc.name_hi
+                if nlu.is_yes:
+                    doc.status = "have"
+                    ack = (
+                        f"Great, noted that you have {doc_name}. "
+                        if lang == "en"
+                        else f"Badhiya, {doc_name} note kar liya. "
+                    )
+                else:
+                    doc.status = "missing"
+                    ack = (
+                        f"Okay, noted {doc_name} is missing—I will tell you how to get it shortly. "
+                        if lang == "en"
+                        else f"Theek hai, {doc_name} nahi hai—ise banwane ka tareeka baad mein bataunga. "
+                    )
                 session.current_doc_index += 1
             if session.current_doc_index < len(session.checklist):
-                return self._ask_current_document(session)
-            return self._move_to_apply(session)
+                return ack + self._ask_current_document(session)
+            return ack + self._move_to_apply(session)
 
         # --- STAGE 6: APPLY (Kiosk + SMS + 7-day callback) ---
         if session.stage == CallStage.APPLY:
@@ -512,29 +527,42 @@ class DialogueOrchestrator:
         session.stage = CallStage.APPLY
         kiosk = find_nearest_kiosk(self.kb.kiosks, session.slots.district, session.slots.block)
         session.selected_kiosk = kiosk
+        ready = [d for d in session.checklist if d.status == "have"]
         missing = [d for d in session.checklist if d.status != "have"]
 
         if lang == "en":
+            ready_txt = (
+                f"Ready papers: {', '.join(d.name_en for d in ready)}. "
+                if ready
+                else ""
+            )
             miss_txt = (
-                f"Missing papers: {', '.join(d.name_en for d in missing)}. "
+                "Missing papers: "
+                + "; ".join(f"{d.name_en} (get from {d.where_to_get_en})" for d in missing)
+                + ". "
                 if missing
                 else "All key papers are ready! "
             )
             return (
-                f"{miss_txt}Warning: Check that your name and birth year spelling match across Aadhaar, Jan Aadhaar, and Bank Passbook. "
+                f"{ready_txt}{miss_txt}Warning: Check that your name and birth year spelling match across Aadhaar, Jan Aadhaar, and Bank Passbook. "
                 f"Nearest e-Mitra: {kiosk['name']} ({kiosk['address_en']}). "
                 + self.kb.t(lang, "ask_family_phone")
             )
 
+        ready_txt = (
+            f"Taiyaar kagaz: {', '.join(d.name_hi for d in ready)}. "
+            if ready
+            else ""
+        )
         miss_txt = (
             "Yeh kagaz banwane honge: "
-            + ", ".join(f"{d.name_hi} ({d.where_to_get_hi})" for d in missing[:2])
+            + "; ".join(f"{d.name_hi} ({d.where_to_get_hi})" for d in missing)
             + ". "
             if missing
-            else "Aapke zaroori kagaz taiyaar hain! "
+            else "Aapke sabhi zaroori kagaz taiyaar hain! "
         )
         return (
-            f"{miss_txt}Dhyan dein: Aadhaar, Jan Aadhaar aur bank passbook mein naam aur janm-tithi ki spelling bilkul ek jaisi honi chahiye. "
+            f"{ready_txt}{miss_txt}Dhyan dein: Aadhaar, Jan Aadhaar aur bank passbook mein naam aur janm-tithi ki spelling bilkul ek jaisi honi chahiye. "
             f"Najdeeki e-Mitra: {kiosk['name']}, {kiosk['address_hi']}. "
             + self.kb.t(lang, "ask_family_phone")
         )

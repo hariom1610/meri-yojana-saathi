@@ -9,6 +9,10 @@ let activeSession = null;
 let lastRateLimit = null;
 let timerInterval = null;
 let callSeconds = 0;
+let isListening = false;
+let isRunningPersona = false;
+let micBlocked = false;
+let autoListenTimer = null;
 
 const PERSONA_SCRIPTS = {
   kota_widow: {
@@ -89,20 +93,40 @@ const PERSONA_SCRIPTS = {
   },
 };
 
+function clearAutoListen() {
+  if (autoListenTimer) {
+    clearTimeout(autoListenTimer);
+    autoListenTimer = null;
+  }
+}
+
+function setMicStatus(message = "", isError = false) {
+  const pill = document.getElementById("mic-status");
+  if (!pill) return;
+  if (!message) {
+    pill.textContent = "";
+    pill.className = "mic-status hidden";
+    return;
+  }
+  pill.textContent = message;
+  pill.className = isError ? "mic-status mic-status-error" : "mic-status mic-status-live";
+}
+
 function setCallControlsEnabled(enabled) {
   ["utterance-input", "btn-send", "btn-drop-call", "btn-silence", "btn-repeat", "btn-delete-data"].forEach((id) => {
     document.getElementById(id).disabled = !enabled;
   });
 }
 
-function setMicListeningState(isListening) {
+function setMicListeningState(listening) {
+  isListening = listening;
   const btn = document.getElementById("btn-mic");
   const label = document.getElementById("mic-label");
-  btn.classList.toggle("listening", isListening);
+  btn.classList.toggle("listening", listening);
   if (label) {
-    label.textContent = isListening ? "Listening…" : "Tap to talk";
+    label.textContent = listening ? "Listening…" : "Tap to talk";
   } else {
-    btn.textContent = isListening ? "Listening…" : "Tap to talk";
+    btn.textContent = listening ? "Listening…" : "Tap to talk";
   }
 }
 
@@ -122,15 +146,87 @@ function stopTimer() {
   timerInterval = null;
 }
 
-function applySession(session, rateLimit = null, speakLatest = true) {
+async function startListening() {
+  clearAutoListen();
+  if (isListening) return;
+  try {
+    if (!activeSession || activeSession.ended || activeSession.dropped) {
+      await startNewCall(null, null, false);
+    }
+  } catch (err) {
+    setMicStatus(err.message, true);
+    return;
+  }
+
+  speech.stopSpeaking();
+  setMicListeningState(true);
+  setMicStatus("Sun raha hoon... / Listening…");
+
+  speech.listen(
+    activeSession.language,
+    (transcript, conf) => {
+      setMicListeningState(false);
+      setMicStatus("");
+      const input = document.getElementById("utterance-input");
+      if (input) input.value = "";
+      submitUtterance(transcript, conf).catch((err) => setMicStatus(err.message, true));
+    },
+    (errMsg, errCode) => {
+      setMicListeningState(false);
+      if (["not-allowed", "service-not-allowed", "unsupported", "audio-capture"].includes(errCode)) {
+        micBlocked = true;
+      }
+      setMicStatus(errMsg, true);
+    },
+    () => {
+      setMicListeningState(false);
+    },
+    (interimText) => {
+      const input = document.getElementById("utterance-input");
+      if (input) input.value = interimText;
+      setMicStatus(`Sun raha hoon... / Listening: ${interimText}`);
+    }
+  );
+}
+
+function applySession(session, rateLimit = null, speakLatest = true, allowAutoListen = true) {
   activeSession = session;
   if (rateLimit) lastRateLimit = rateLimit;
   renderSession(session, lastRateLimit);
   setCallControlsEnabled(!session.ended && !session.dropped);
-  if (session.ended || session.dropped) stopTimer();
+  if (session.ended || session.dropped) {
+    stopTimer();
+    clearAutoListen();
+  }
   if (speakLatest && session.last_bot_reply) {
     const lastTurn = session.transcript[session.transcript.length - 1];
-    speech.speak(session.last_bot_reply, session.language, Boolean(lastTurn?.slow_mode));
+    speech.speak(session.last_bot_reply, session.language, Boolean(lastTurn?.slow_mode), () => {
+      if (
+        allowAutoListen &&
+        speech.ttsEnabled &&
+        activeSession &&
+        !activeSession.ended &&
+        !activeSession.dropped &&
+        !isListening &&
+        !micBlocked &&
+        !isRunningPersona
+      ) {
+        clearAutoListen();
+        autoListenTimer = setTimeout(() => {
+          if (
+            speech.ttsEnabled &&
+            activeSession &&
+            !activeSession.ended &&
+            !activeSession.dropped &&
+            !isListening &&
+            !micBlocked &&
+            !isRunningPersona
+          ) {
+            startListening();
+          }
+        }, 400);
+      }
+    });
   }
 }
 
@@ -174,17 +270,19 @@ function renderIntegrations(integrations) {
   });
 }
 
-async function startNewCall(phoneOverride = null, typeOverride = null) {
+async function startNewCall(phoneOverride = null, typeOverride = null, speakLatest = true) {
+  clearAutoListen();
   const phone = phoneOverride || document.getElementById("caller-phone").value.trim() || "9829000001";
   const callType = typeOverride || document.getElementById("call-type").value;
   const simulateOutage = document.getElementById("toggle-outage").checked;
   const data = await api.startCall({ phone_number: phone, call_type: callType, simulate_outage: simulateOutage });
   startTimer();
-  applySession(data.session, data.rate_limit);
+  applySession(data.session, data.rate_limit, speakLatest, speakLatest);
 }
 
 async function submitUtterance(textOverride = null, confOverride = null) {
   if (!activeSession) return;
+  clearAutoListen();
   const input = document.getElementById("utterance-input");
   const text = textOverride !== null ? textOverride : input.value.trim();
   const confidence = confOverride !== null ? confOverride : parseFloat(document.getElementById("confidence-slider").value);
@@ -202,6 +300,12 @@ async function submitUtterance(textOverride = null, confOverride = null) {
 async function runPersona(key) {
   const script = PERSONA_SCRIPTS[key];
   if (!script) return;
+  clearAutoListen();
+  speech.stopListening();
+  speech.stopSpeaking();
+  setMicStatus("");
+  isRunningPersona = true;
+
   document.getElementById("caller-phone").value = script.phone;
   document.getElementById("call-type").value = script.callType;
   document.getElementById("toggle-outage").checked = false;
@@ -209,7 +313,7 @@ async function runPersona(key) {
   document.getElementById("confidence-val").textContent = "0.95";
 
   try {
-    await startNewCall(script.phone, script.callType);
+    await startNewCall(script.phone, script.callType, false);
     for (const turn of script.turns) {
       await new Promise((r) => setTimeout(r, 260));
       const data = await api.sendTurn({
@@ -218,18 +322,24 @@ async function runPersona(key) {
         confidence: 0.95,
         simulate_outage: false,
       });
-      applySession(data.session, null, false);
+      applySession(data.session, null, false, false);
     }
     if (activeSession?.last_bot_reply) {
-      speech.speak(activeSession.last_bot_reply, activeSession.language, false);
+      speech.speak(activeSession.last_bot_reply, activeSession.language, false, null);
     }
   } catch (err) {
     alert(`Persona demo note: ${err.message}`);
+  } finally {
+    isRunningPersona = false;
   }
 }
 
 function wireEvents() {
-  document.getElementById("btn-start-call").addEventListener("click", () => startNewCall().catch((e) => alert(e.message)));
+  document.getElementById("btn-start-call").addEventListener("click", () => {
+    micBlocked = false;
+    setMicStatus("");
+    startNewCall().catch((e) => alert(e.message));
+  });
   document.getElementById("btn-send").addEventListener("click", () => submitUtterance().catch((e) => alert(e.message)));
   document.getElementById("utterance-input").addEventListener("keydown", (e) => {
     if (e.key === "Enter") submitUtterance().catch((err) => alert(err.message));
@@ -237,11 +347,18 @@ function wireEvents() {
 
   document.getElementById("btn-drop-call").addEventListener("click", async () => {
     if (!activeSession) return;
+    clearAutoListen();
+    speech.stopListening();
+    speech.stopSpeaking();
+    setMicStatus("");
     const data = await api.dropCall(activeSession.session_id);
-    applySession(data.session, null, false);
+    applySession(data.session, null, false, false);
   });
 
   document.getElementById("btn-resume-call").addEventListener("click", async () => {
+    clearAutoListen();
+    micBlocked = false;
+    setMicStatus("");
     const phone = document.getElementById("caller-phone").value.trim() || "9829000001";
     const data = await api.resumeCall(phone);
     startTimer();
@@ -250,33 +367,16 @@ function wireEvents() {
 
   document.getElementById("btn-tts-toggle").addEventListener("click", (e) => {
     speech.ttsEnabled = !speech.ttsEnabled;
-    e.target.textContent = `Voice: ${speech.ttsEnabled ? "ON" : "OFF"}`;
+    e.currentTarget.textContent = `Voice: ${speech.ttsEnabled ? "ON" : "OFF"}`;
+    if (!speech.ttsEnabled) {
+      clearAutoListen();
+      speech.stopSpeaking();
+    }
   });
 
-  document.getElementById("btn-mic").addEventListener("click", async () => {
-    try {
-      if (!activeSession || activeSession.ended || activeSession.dropped) {
-        await startNewCall();
-      }
-    } catch (err) {
-      alert(err.message);
-      return;
-    }
-    setMicListeningState(true);
-    speech.listen(
-      activeSession.language,
-      (transcript, conf) => {
-        setMicListeningState(false);
-        submitUtterance(transcript, conf).catch((err) => alert(err.message));
-      },
-      (errMsg) => {
-        setMicListeningState(false);
-        alert(errMsg);
-      },
-      () => {
-        setMicListeningState(false);
-      }
-    );
+  document.getElementById("btn-mic").addEventListener("click", () => {
+    micBlocked = false;
+    startListening();
   });
 
   document.getElementById("confidence-slider").addEventListener("input", (e) => {
@@ -287,14 +387,16 @@ function wireEvents() {
   document.getElementById("btn-repeat").addEventListener("click", () => submitUtterance("Dobara bolo", 0.95));
   document.getElementById("btn-delete-data").addEventListener("click", async () => {
     if (!activeSession) return;
+    clearAutoListen();
+    speech.stopSpeaking();
     const res = await api.deleteData(activeSession.session_id);
-    applySession(res.session);
+    applySession(res.session, null, true, false);
   });
 
   document.querySelectorAll(".keypad .key").forEach((btn) => {
     btn.addEventListener("click", async () => {
       if (!activeSession) {
-        await startNewCall();
+        await startNewCall(null, null, false);
       }
       const data = await api.sendDtmf({ session_id: activeSession.session_id, digit: btn.dataset.digit });
       applySession(data.session);

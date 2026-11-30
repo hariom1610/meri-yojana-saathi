@@ -66,12 +66,12 @@
       </div>
     </section>
 
-    <!-- FIRST SCREEN CORE: VOICE HERO + TRANSCRIPT + JOURNEY -->
+    <!-- FIRST SCREEN CORE: LARGER VOICE CALL PANEL + JOURNEY/SCHEMES/CHECKLIST -->
     <div class="layout">
-      <!-- VOICE-FIRST SIMULATOR & TRANSCRIPT -->
+      <!-- COLUMN 1: VOICE-FIRST CALL & CONVERSATION -->
       <section class="panel phone-panel">
         <div class="panel-header">
-          <h2>Voice Call Simulator (1800-YOJANA)</h2>
+          <h2>Voice Call &amp; Conversation (1800-YOJANA)</h2>
           <span id="call-status-badge" class="pill pill-neutral">Idle</span>
         </div>
 
@@ -85,7 +85,7 @@
               </svg>
             </span>
             <span id="mic-label">Tap to talk</span>
-            <small>बोलने के लिए दबाएं · Hindi / Hadoti / English / Marathi / Tamil</small>
+            <small>बोलने के लिए दबाएं · Auto-listens after bot replies when Voice is ON</small>
           </button>
 
           <div class="call-action-bar">
@@ -93,6 +93,8 @@
             <button id="btn-drop-call" class="btn btn-outline" disabled>Drop Call</button>
             <button id="btn-resume-call" class="btn btn-secondary">Callback Resume</button>
           </div>
+
+          <div id="mic-status" class="mic-status hidden" role="status" aria-live="polite"></div>
         </div>
 
         <div class="call-meta-strip">
@@ -108,7 +110,7 @@
         </div>
 
         <div class="composer">
-          <input id="utterance-input" type="text" placeholder="Type caller utterance fallback (Hindi / Devanagari / Hadoti / English / Marathi / Tamil)…" disabled />
+          <input id="utterance-input" type="text" placeholder="Speak or type your reply (Hindi / Devanagari / English yes-no / Hadoti)…" disabled />
           <button id="btn-send" class="btn btn-primary" disabled>Send</button>
         </div>
 
@@ -157,7 +159,7 @@
         </details>
       </section>
 
-      <!-- LIVE JOURNEY, ELIGIBILITY, CHECKLIST, KIOSK & SMS -->
+      <!-- COLUMN 2: LIVE JOURNEY, ELIGIBILITY, CHECKLIST, KIOSK & SMS -->
       <section class="panel journey-panel">
         <div class="panel-header">
           <h2>Caller Journey &amp; Deterministic Output</h2>
@@ -216,14 +218,15 @@
           <div id="recovery-box"></div>
         </div>
       </section>
+    </div>
 
-      <!-- CONNECTORS & TELEMETRY -->
-      <section class="panel side-panel">
-        <div class="panel-header">
-          <h2>System &amp; Safety Telemetry</h2>
-          <span class="pill pill-ok">Zero-Key Safe</span>
-        </div>
-
+    <!-- COLLAPSED BELOW THE FOLD: SYSTEM & SAFETY TELEMETRY -->
+    <details class="panel telemetry-details">
+      <summary class="telemetry-summary">
+        <span>System &amp; Safety Telemetry (Zero-Key Connectors &amp; Budget Guardrails)</span>
+        <span class="pill pill-ok">Zero-Key Safe</span>
+      </summary>
+      <div class="telemetry-grid">
         <div class="card">
           <h3>External Connectors (Zero-Key Safe)</h3>
           <p class="card-note">Boots with zero secret keys. Click <em>Test</em> to verify graceful <code>key not set</code> handling.</p>
@@ -251,8 +254,8 @@
             <strong id="tel-distress">No</strong>
           </div>
         </div>
-      </section>
-    </div>
+      </div>
+    </details>
   </main>
 
   <script type="module" src="/static/js/app.js"></script>

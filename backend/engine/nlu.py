@@ -172,7 +172,7 @@ class NLUResult:
 
 
 _YES_WORDS = {
-    "haan", "han", "ha", "ji", "haanji", "yes", "yeah", "yep", "ok", "okay",
+    "haan", "han", "ha", "ji", "haanji", "yes", "yeah", "yep", "yup", "ok", "okay",
     "theek", "thik", "sahi", "ho", "hoy", "aam", "aama", "sari", "bilkul", "hai", "chhe",
 }
 _NO_WORDS = {
@@ -252,7 +252,7 @@ def parse_utterance(
             break
 
     # 3. Yes / No detection
-    if tokens & _NO_WORDS or "nahi hai" in low or "nhi" in tokens:
+    if tokens & _NO_WORDS or re.search(r"\b(nahi hai|not yet|nhi)\b", low):
         res.is_no = True
     if (tokens & _YES_WORDS) and not res.is_no:
         res.is_yes = True
