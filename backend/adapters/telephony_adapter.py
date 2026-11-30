@@ -24,15 +24,15 @@ class TelephonyAdapter:
             }
         return {
             "ok": True,
-            "mode": "configured",
-            "message": "Exotel telephony gateway configured.",
+            "mode": "key detected - live integration not wired in this prototype (planned for finale)",
+            "message": "EXOTEL_API_KEY key detected - live integration not wired in this prototype (planned for finale).",
         }
 
     def send_checklist_sms(self, recipient_phone: str, body: str) -> SMSMessage:
         return SMSMessage(
             to_masked=mask_phone(recipient_phone),
             body=body,
-            mode="exotel_live" if self.is_configured else "mock_local_sms",
+            mode="mock_local_sms",
         )
 
     def schedule_callback(self, days_ahead: int = 7, reason: str = "status_followup") -> CallbackSchedule:
@@ -45,5 +45,5 @@ class TelephonyAdapter:
         return CallbackSchedule(
             scheduled_window=window,
             reason=reason,
-            status="scheduled_mock" if not self.is_configured else "queued",
+            status="scheduled_mock",
         )

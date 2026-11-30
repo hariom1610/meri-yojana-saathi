@@ -94,6 +94,7 @@ class DialogueOrchestrator:
             language=lang,
             ai_outage_mode=simulate_outage,
         )
+        session._raw_phone = phone_number or ""
 
         # Outage mode starts directly on scripted keypad menu — never a dead line
         if simulate_outage:
@@ -422,18 +423,22 @@ class DialogueOrchestrator:
                 kiosk = find_nearest_kiosk(self.kb.kiosks, session.slots.district, session.slots.block)
                 session.selected_kiosk = kiosk
                 fix_preview = " ".join(f"{i+1}) {s}" for i, s in enumerate(rec["fix_steps"]))
-                sms_text = (
-                    f"Meri Yojana Saathi | Fix Plan for {result['application_number']}: "
-                    f"{rec['title']}. Docs: {', '.join(rec['corrected_docs'])}. "
-                    f"Visit: {kiosk['name']}. Grievance: 181 / CPGRAMS (pgportal.gov.in)."
-                )
-                session.sms_log.append(self.telephony.send_checklist_sms("9829000000", sms_text))
                 cb = self.telephony.schedule_callback(days_ahead=7, reason="post_rejection_fix_followup")
                 session.callbacks.append(cb)
+                if session._raw_phone:
+                    sms_text = (
+                        f"Meri Yojana Saathi | Fix Plan for {result['application_number']}: "
+                        f"{rec['title']}. Docs: {', '.join(rec['corrected_docs'])}. "
+                        f"Visit: {kiosk['name']}. Grievance: 181 / CPGRAMS (pgportal.gov.in)."
+                    )
+                    session.sms_log.append(self.telephony.send_checklist_sms(session._raw_phone, sms_text))
+                    sms_note = "Humne sudhari hui list SMS kar di hai aur 7 din baad callback lagaya hai."
+                else:
+                    sms_note = "7 din baad callback lagaya hai."
                 return (
                     f"{result['summary']} Theek karne ka tarika: {fix_preview} "
                     f"Shikayat ke liye: {rec['grievance_route']} "
-                    "Humne sudhari hui list SMS kar di hai aur 7 din baad callback lagaya hai."
+                    f"{sms_note}"
                 )
 
             return result["summary"] + (
@@ -487,8 +492,14 @@ class DialogueOrchestrator:
         session.checklist = build_checklist(matches, self.kb.schemes)
         session.stage = CallStage.SUGGEST
         top = matches[0]
-        extra = f" (+{len(matches)-1} aur yojana)" if len(matches) > 1 else ""
-        return f"{top.disclaimer}{extra} {self.kb.t(lang, 'next_step_papers')}"
+        listed_names = ", ".join(
+            m.name_en if lang == "en" else m.name_hi for m in matches[:3]
+        )
+        if lang == "en":
+            schemes_aloud = f" Matched schemes: {listed_names}."
+        else:
+            schemes_aloud = f" Patra yojanaayein: {listed_names}."
+        return f"{top.disclaimer}{schemes_aloud} {self.kb.t(lang, 'next_step_papers')}"
 
     def _ask_current_document(self, session: CallSession) -> str:
         doc = session.checklist[session.current_doc_index]

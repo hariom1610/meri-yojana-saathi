@@ -37,8 +37,8 @@ class LLMAdapter:
             )
         return ConnectorResult(
             ok=True,
-            mode="configured",
-            message="ANTHROPIC_API_KEY detected. Live Claude phrasing hook ready (eligibility remains 100% YAML-deterministic).",
+            mode="key detected - live integration not wired in this prototype (planned for finale)",
+            message="ANTHROPIC_API_KEY key detected - live integration not wired in this prototype (planned for finale). Running local deterministic NLU.",
             estimated_tokens=max(12, len(sample_text.split()) * 2),
         )
 

@@ -73,10 +73,11 @@ export function renderSession(session, rateLimit) {
   // Matched Schemes
   const schemesEl = document.getElementById("schemes-list");
   if (session.matched_schemes && session.matched_schemes.length) {
-    schemesEl.innerHTML = session.matched_schemes.map((s) => `
+    schemesEl.innerHTML = `<div class="muted" style="margin-bottom:4px;"><em>Prototype rules - always confirm at e-Mitra or 181.</em></div>` +
+      session.matched_schemes.map((s) => `
       <div class="scheme-item">
         <strong>${escapeHtml(s.name_hi)}</strong>
-        <span class="pill ${s.is_stale ? "pill-warn" : "pill-ok"}">Verified: ${escapeHtml(s.last_verified)}</span>
+        <span class="pill ${s.is_stale ? "pill-warn" : "pill-ok"}">Rules reviewed: ${escapeHtml(s.last_verified)}</span>
         <div style="margin:4px 0;">${escapeHtml(s.disclaimer)}</div>
         <div class="muted">${escapeHtml(s.benefit_summary)}</div>
         <div class="muted" style="margin-top:4px;">Source: <a href="${escapeHtml(s.source_url)}" target="_blank" rel="noopener">${escapeHtml(s.source_url)}</a></div>
@@ -111,7 +112,7 @@ export function renderSession(session, rateLimit) {
   if (session.selected_kiosk) {
     const k = session.selected_kiosk;
     kioskEl.innerHTML = `
-      <strong>${escapeHtml(k.name)}</strong>
+      <strong>${escapeHtml(k.name)}</strong> <span class="pill pill-neutral">sample data</span>
       <div class="muted">${escapeHtml(k.address_hi)}</div>
       <div class="muted">Hours: ${escapeHtml(k.hours)}</div>
       <div class="muted" style="margin-top:4px;">${escapeHtml(k.fee_note_hi)}</div>

@@ -143,7 +143,7 @@ function renderIntegrations(integrations) {
     <div class="connector-item">
       <div>
         <strong>${key}</strong>
-        <div class="muted">${info.configured ? "Configured" : "key not set (local fallback)"}</div>
+        <div class="muted">${info.configured ? "key detected - live integration not wired in this prototype (planned for finale)" : "key not set (local fallback)"}</div>
       </div>
       <button class="btn btn-xs btn-outline test-conn-btn" data-conn="${key}">Test</button>
     </div>

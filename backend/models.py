@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from enum import Enum
 from typing import Any, Optional
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, PrivateAttr
 
 
 class CallStage(str, Enum):
@@ -116,6 +116,7 @@ class CallSession(BaseModel):
     dropped: bool = False
     ended: bool = False
     end_reason: Optional[str] = None
+    _raw_phone: str = PrivateAttr(default="")
 
 
 # API Request / Response Schemas

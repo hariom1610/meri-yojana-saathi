@@ -37,39 +37,40 @@ class Settings:
 
     @property
     def integrations_status(self) -> dict[str, dict[str, str | bool]]:
+        not_wired = "key detected - live integration not wired in this prototype (planned for finale)"
         return {
             "claude_llm": {
                 "configured": bool(self.anthropic_api_key),
-                "mode": "live_api" if self.anthropic_api_key else "local_deterministic_fallback",
+                "mode": not_wired if self.anthropic_api_key else "local_deterministic_fallback",
                 "message": (
-                    "Claude API connected (used only for phrasing; never decides eligibility)"
+                    f"ANTHROPIC_API_KEY {not_wired}"
                     if self.anthropic_api_key
                     else "ANTHROPIC_API_KEY key not set — running local deterministic NLU & phrasing"
                 ),
             },
             "sarvam_speech": {
                 "configured": bool(self.sarvam_api_key),
-                "mode": "live_api" if self.sarvam_api_key else "browser_web_speech_fallback",
+                "mode": not_wired if self.sarvam_api_key else "browser_web_speech_fallback",
                 "message": (
-                    "Sarvam Indian ASR/TTS connected"
+                    f"SARVAM_API_KEY {not_wired}"
                     if self.sarvam_api_key
                     else "SARVAM_API_KEY key not set — using Browser Web Speech API + text/keypad"
                 ),
             },
             "bhashini_speech": {
                 "configured": bool(self.bhashini_api_key),
-                "mode": "live_api" if self.bhashini_api_key else "browser_web_speech_fallback",
+                "mode": not_wired if self.bhashini_api_key else "browser_web_speech_fallback",
                 "message": (
-                    "Bhashini ASR/TTS connected"
+                    f"BHASHINI_API_KEY {not_wired}"
                     if self.bhashini_api_key
                     else "BHASHINI_API_KEY key not set — using Browser Web Speech API + dialect normalizer"
                 ),
             },
             "exotel_telephony": {
                 "configured": bool(self.exotel_api_key),
-                "mode": "live_api" if self.exotel_api_key else "local_simulator_mock",
+                "mode": not_wired if self.exotel_api_key else "local_simulator_mock",
                 "message": (
-                    "Exotel/Twilio telephony & SMS connected"
+                    f"EXOTEL_API_KEY {not_wired}"
                     if self.exotel_api_key
                     else "EXOTEL_API_KEY key not set — using Browser Phone Simulator & local SMS inbox"
                 ),

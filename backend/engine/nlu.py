@@ -194,7 +194,7 @@ _REPEAT_PATTERNS = [
 ]
 
 _STATUS_PATTERNS = [
-    r"\b(status|haal|aavedan|application|reject|rejected|namanzoor|ruka|atka|paisa nahi aaya|check status)\b",
+    r"\b(status|haal|aavedan ka status|check status|namanzoor|ruka|atka|paisa nahi aaya)\b",
 ]
 
 _KOTA_BLOCKS = {

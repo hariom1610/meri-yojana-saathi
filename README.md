@@ -46,7 +46,7 @@ pytest tests/ -v
 
 Every file owns one clear responsibility:
 
-- `data/schemes/*.yaml` — 6 verified Rajasthan & Central scheme rule files (deterministic YAML; CI fails if `source_url` is missing).
+- `data/schemes/*.yaml` — 6 Rajasthan & Central scheme prototype rules (illustrative, confirm with the department; deterministic YAML; CI fails if `source_url` is missing).
 - `data/i18n/*.yaml` — Swappable language packs (`hi`, `hadoti`, `en`, `mr`, `ta`). New language = one YAML file.
 - `data/kiosks_rajasthan.yaml`, `data/rejection_reasons.yaml`, `data/mock_applications.yaml` — Seeded Kota/Jaipur kiosks and rejection recovery mappings.
 - `backend/engine/` — Pure deterministic eligibility evaluator (`eligibility.py`), strict YAML loader (`rule_loader.py`), multilingual dialect NLU (`nlu.py`), 8-stage state machine (`dialogue.py`), checklist/kiosk/status modules.

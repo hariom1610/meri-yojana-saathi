@@ -30,8 +30,8 @@ class SpeechAdapterRegistry:
             return SpeechProbeResult(
                 ok=True,
                 provider="sarvam",
-                mode="configured",
-                message="Sarvam ASR/TTS adapter configured.",
+                mode="key detected - live integration not wired in this prototype (planned for finale)",
+                message="SARVAM_API_KEY key detected - live integration not wired in this prototype (planned for finale).",
             )
         if provider == "bhashini_speech":
             if not self.bhashini_key:
@@ -44,8 +44,8 @@ class SpeechAdapterRegistry:
             return SpeechProbeResult(
                 ok=True,
                 provider="bhashini",
-                mode="configured",
-                message="Bhashini ASR/TTS adapter configured.",
+                mode="key detected - live integration not wired in this prototype (planned for finale)",
+                message="BHASHINI_API_KEY key detected - live integration not wired in this prototype (planned for finale).",
             )
         return SpeechProbeResult(
             ok=True,
