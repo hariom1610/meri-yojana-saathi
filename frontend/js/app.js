@@ -93,7 +93,17 @@ function setCallControlsEnabled(enabled) {
   ["utterance-input", "btn-send", "btn-drop-call", "btn-silence", "btn-repeat", "btn-delete-data"].forEach((id) => {
     document.getElementById(id).disabled = !enabled;
   });
-  document.getElementById("btn-mic").disabled = !enabled;
+}
+
+function setMicListeningState(isListening) {
+  const btn = document.getElementById("btn-mic");
+  const label = document.getElementById("mic-label");
+  btn.classList.toggle("listening", isListening);
+  if (label) {
+    label.textContent = isListening ? "Listening…" : "Tap to talk";
+  } else {
+    btn.textContent = isListening ? "Listening…" : "Tap to talk";
+  }
 }
 
 function startTimer() {
@@ -243,22 +253,28 @@ function wireEvents() {
     e.target.textContent = `Voice: ${speech.ttsEnabled ? "ON" : "OFF"}`;
   });
 
-  document.getElementById("btn-mic").addEventListener("click", (e) => {
-    if (!activeSession) return;
-    const btn = e.target;
-    btn.classList.add("listening");
-    btn.textContent = "Listening…";
+  document.getElementById("btn-mic").addEventListener("click", async () => {
+    try {
+      if (!activeSession || activeSession.ended || activeSession.dropped) {
+        await startNewCall();
+      }
+    } catch (err) {
+      alert(err.message);
+      return;
+    }
+    setMicListeningState(true);
     speech.listen(
       activeSession.language,
       (transcript, conf) => {
-        btn.classList.remove("listening");
-        btn.textContent = "Mic";
+        setMicListeningState(false);
         submitUtterance(transcript, conf).catch((err) => alert(err.message));
       },
       (errMsg) => {
-        btn.classList.remove("listening");
-        btn.textContent = "Mic";
+        setMicListeningState(false);
         alert(errMsg);
+      },
+      () => {
+        setMicListeningState(false);
       }
     );
   });
