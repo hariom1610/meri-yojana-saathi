@@ -1,0 +1,48 @@
+id: central_pm_kisan
+name_en: PM-KISAN Samman Nidhi
+name_hi: Pradhan Mantri Kisan Samman Nidhi (PM-KISAN)
+level: central
+state: all
+category: agriculture
+source_url: https://pmkisan.gov.in/
+last_verified: "2026-10-20"
+benefit_summary_en: Direct income support transferred in periodic installments to eligible landholding farmer families across India (TODO_VERIFY current installment schedule on pmkisan.gov.in).
+benefit_summary_hi: Patra bhoomi-dharak kisan parivaron ke liye seedhe bank khate mein kisan samman sahayata (TODO_VERIFY pmkisan.gov.in par).
+disclaimer_hi: Aapko PM-KISAN ka labh mil sakta hai. Pakka nahi, krishi vibhag aur patwari satyapan ke baad faisla hoga.
+disclaimer_en: You may qualify for PM-KISAN. Eligibility is confirmed only after land record verification.
+apply_route:
+  primary: Visit nearest e-Mitra / CSC kiosk or Village Patwari for land seeding & e-KYC
+  online: https://pmkisan.gov.in/
+eligibility_rules:
+  all:
+    - field: occupation
+      op: eq
+      value: farmer
+    - field: land_hectares
+      op: gt
+      value: 0
+    - field: has_bank_account
+      op: eq
+      value: true
+    - field: annual_income
+      op: lte
+      value: 250000
+required_documents:
+  - key: aadhaar
+    name_hi: Aadhaar Card (e-KYC ke liye)
+    name_en: Aadhaar Card (for e-KYC)
+    where_to_get_hi: e-Mitra ya CSC par biometric e-KYC karwayein
+    where_to_get_en: Biometric e-KYC at nearest e-Mitra / CSC
+    mismatch_risk: Name on Aadhaar must match Jamabandi/Khasra land record spelling.
+  - key: land_record
+    name_hi: Jamabandi / Khasra Nakal (Zameen ke kagaz)
+    name_en: Land Ownership Record (Jamabandi / Khasra)
+    where_to_get_hi: Apna Khata portal (e-Mitra) ya gaon ke Patwari se prapt karein
+    where_to_get_en: Village Patwari or Apna Khata via e-Mitra
+    mismatch_risk: Land seeding must be marked 'Yes' by Tehsil/Patwari.
+  - key: bank_passbook
+    name_hi: Bank Passbook (Aadhaar NPCI seeded)
+    name_en: Bank Passbook (NPCI Aadhaar-seeded)
+    where_to_get_hi: Bank shakha mein NPCI DBT seeding check karwayein
+    where_to_get_en: Bank branch (verify NPCI mapping)
+    mismatch_risk: Without NPCI seeding, installments fail silently.

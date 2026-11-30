@@ -1,0 +1,66 @@
+id: rj_vidhwa_pension
+name_en: Mukhyamantri Ekal Nari Samman Pension Yojana
+name_hi: Mukhyamantri Ekal Nari Samman (Vidhwa) Pension Yojana
+level: state
+state: rajasthan
+category: pension
+source_url: https://ssp.rajasthan.gov.in/
+last_verified: "2026-10-15"
+benefit_summary_en: Monthly pension support for eligible widows, divorced, or abandoned women domiciled in Rajasthan. Exact slab amount varies by age and state revision (TODO_VERIFY current slab on SSP portal).
+benefit_summary_hi: Rajasthan ki patra vidhwa, talakshuda ya parityakta mahilaon ke liye masik pension sahayata. Sahi rashi umra aur sarkari aadesh par nirbhar karti hai (TODO_VERIFY SSP portal par).
+disclaimer_hi: Aapko vidhwa pension mil sakti hai. Pakka nahi, samajik nyay vibhag faisla karega.
+disclaimer_en: You may qualify for the Rajasthan Widow Pension. Approval is not guaranteed; the Social Justice Department decides.
+apply_route:
+  primary: Visit nearest e-Mitra kiosk with original papers for SSP Rajasthan filing
+  online: https://sso.rajasthan.gov.in/ (SSP Rajasthan Pension service)
+eligibility_rules:
+  all:
+    - field: state
+      op: eq
+      value: rajasthan
+    - field: gender
+      op: eq
+      value: female
+    - field: marital_status
+      op: in
+      value: [widowed, divorced, abandoned]
+    - field: age
+      op: gte
+      value: 18
+    - field: annual_income
+      op: lte
+      value: 48000
+    - field: existing_pension
+      op: eq
+      value: false
+required_documents:
+  - key: aadhaar
+    name_hi: Aadhaar Card
+    name_en: Aadhaar Card
+    where_to_get_hi: Najdeeki Aadhaar Seva Kendra ya e-Mitra par update karwayein
+    where_to_get_en: Nearest Aadhaar Seva Kendra or e-Mitra center
+    mismatch_risk: Check that your name and year of birth match Jan Aadhaar and bank passbook exactly.
+  - key: jan_aadhaar
+    name_hi: Jan Aadhaar Card
+    name_en: Jan Aadhaar Card
+    where_to_get_hi: Najdeeki e-Mitra par mukhiya/sadasya vivaran update karwayein
+    where_to_get_en: Nearest e-Mitra kiosk (update marital status to widow)
+    mismatch_risk: Marital status must be updated to widow and bank account linked in Jan Aadhaar.
+  - key: death_certificate
+    name_hi: Pati ka Mrityu Praman Patra
+    name_en: Husband's Death Certificate
+    where_to_get_hi: Gram Panchayat Sachiv ya Nagar Nigam (Pehchan Portal) se banwayein
+    where_to_get_en: Gram Panchayat Secretary or Municipal office (Pehchan Portal)
+    mismatch_risk: Husband's name spelling must match Jan Aadhaar records.
+  - key: bank_passbook
+    name_hi: Bank Passbook (DBT chalu khata)
+    name_en: Bank Passbook (DBT-enabled account)
+    where_to_get_hi: Apne bank shakha ya BC sakhi se DBT seeding check karwayein
+    where_to_get_en: Your bank branch (confirm Aadhaar-DBT seeding is active)
+    mismatch_risk: Account holder name must match Aadhaar spelling to avoid DBT failure.
+  - key: age_proof
+    name_hi: Umra ka Praman (Voter ID / Janm Praman / Medical Board)
+    name_en: Age Proof (Voter ID / Birth Certificate / Medical Age Certificate)
+    where_to_get_hi: Voter ID ya sarkari aspatal se medical age certificate banwayein
+    where_to_get_en: Voter ID or Government Hospital Medical Board certificate
+    mismatch_risk: Date of birth should align across Aadhaar and Jan Aadhaar.

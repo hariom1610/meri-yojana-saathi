@@ -1,0 +1,42 @@
+id: central_nfsa_ration
+name_en: National Food Security Act (NFSA) Subsidised Ration
+name_hi: Rashtriya Khadya Suraksha (NFSA) Rashan Yojana
+level: central
+state: all
+category: food_security
+source_url: https://nfsa.gov.in/
+last_verified: "2026-10-20"
+benefit_summary_en: Subsidised monthly foodgrains for eligible low-income, Antyodaya, and priority households through Fair Price Shops (TODO_VERIFY current state entitlement on food.rajasthan.gov.in / nfsa.gov.in).
+benefit_summary_hi: Patra garib aur prathmikta wale parivaron ke liye saste dar par masik rashan (TODO_VERIFY food.rajasthan.gov.in par).
+disclaimer_hi: Aap NFSA rashan yojana ke patra ho sakte hain. Pakka nahi, khadya vibhag ya SDM office faisla karega.
+disclaimer_en: Your household may qualify for NFSA subsidised ration. Final inclusion is decided by the Food & Civil Supplies Department.
+apply_route:
+  primary: Apply for NFSA inclusion at nearest e-Mitra kiosk (forwarded to SDO/BDO)
+  online: https://food.rajasthan.gov.in/
+eligibility_rules:
+  all:
+    - field: annual_income
+      op: lte
+      value: 100000
+    - field: land_hectares
+      op: lte
+      value: 2.0
+required_documents:
+  - key: aadhaar
+    name_hi: Parivar ke sabhi sadasyon ka Aadhaar Card
+    name_en: Aadhaar Cards of household members
+    where_to_get_hi: Najdeeki Aadhaar Kendra
+    where_to_get_en: Nearest Aadhaar Center
+    mismatch_risk: Complete e-KYC for every family member at the ration dealer or e-Mitra.
+  - key: ration_card
+    name_hi: Purana Rashan Card ya Jan Aadhaar
+    name_en: Existing Ration Card or Jan Aadhaar
+    where_to_get_hi: Najdeeki e-Mitra par aavedan karein
+    where_to_get_en: Nearest e-Mitra kiosk
+    mismatch_risk: Family member names must match Aadhaar exactly.
+  - key: income_declaration
+    name_hi: Aay Praman Patra / Swa-ghoshna (Patwari/Sarpanch satyapit)
+    name_en: Income Certificate / Self-declaration
+    where_to_get_hi: e-Mitra se form lekar Patwari ya Gram Panchayat se satyapit karwayein
+    where_to_get_en: e-Mitra form verified by Patwari or Gram Panchayat
+    mismatch_risk: Ensure annual household income declaration is signed and dated.

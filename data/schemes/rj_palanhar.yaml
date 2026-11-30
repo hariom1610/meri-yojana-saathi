@@ -1,0 +1,58 @@
+id: rj_palanhar
+name_en: Rajasthan Palanhar Yojana
+name_hi: Rajasthan Palanhar Yojana (Bacchon ki Dekhbhal Sahayata)
+level: state
+state: rajasthan
+category: child_welfare
+source_url: https://sje.rajasthan.gov.in/
+last_verified: "2026-10-15"
+benefit_summary_en: Monthly upbringing and education grant for caregivers raising orphaned children or children of eligible widows/divyang parents in Rajasthan (TODO_VERIFY current age-wise grant on SJE portal).
+benefit_summary_hi: Vidhwa mata ya anath bacchon ke palan-poshan aur padhai ke liye masik sahayata (TODO_VERIFY SJE Rajasthan portal par).
+disclaimer_hi: Aapko Palanhar Yojana ka labh mil sakta hai. Pakka nahi, samajik nyay vibhag faisla karega.
+disclaimer_en: You may qualify for Rajasthan Palanhar Yojana. Approval is decided by SJE Department.
+apply_route:
+  primary: Apply at nearest e-Mitra kiosk with school/anganwadi certificate
+  online: https://sso.rajasthan.gov.in/
+eligibility_rules:
+  all:
+    - field: state
+      op: eq
+      value: rajasthan
+    - field: has_dependent_children
+      op: eq
+      value: true
+    - field: annual_income
+      op: lte
+      value: 120000
+  any:
+    - field: marital_status
+      op: eq
+      value: widowed
+    - field: has_disability
+      op: eq
+      value: true
+required_documents:
+  - key: aadhaar
+    name_hi: Palanhar aur Bacche ka Aadhaar Card
+    name_en: Caregiver and Child Aadhaar Card
+    where_to_get_hi: Najdeeki Aadhaar Kendra
+    where_to_get_en: Nearest Aadhaar Seva Kendra
+    mismatch_risk: Child's name and parent name must match school records.
+  - key: jan_aadhaar
+    name_hi: Jan Aadhaar Card (bacche ka naam juda hua)
+    name_en: Jan Aadhaar Card (with child enrolled)
+    where_to_get_hi: Najdeeki e-Mitra kiosk par bacche ka naam judwayein
+    where_to_get_en: Nearest e-Mitra kiosk
+    mismatch_risk: Child must be listed under the household Jan Aadhaar.
+  - key: school_certificate
+    name_hi: School ya Anganwadi Adhyayan Praman Patra
+    name_en: School or Anganwadi Enrollment Certificate
+    where_to_get_hi: Bacche ke school headmaster ya Anganwadi karyakarta se lein
+    where_to_get_en: Child's school headmaster or Anganwadi worker
+    mismatch_risk: Must be renewed annually to keep payments active.
+  - key: bank_passbook
+    name_hi: Bank Passbook
+    name_en: Bank Passbook
+    where_to_get_hi: Bank shakha
+    where_to_get_en: Bank branch
+    mismatch_risk: Confirm account matches Jan Aadhaar head details.

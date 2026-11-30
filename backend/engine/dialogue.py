@@ -1,0 +1,620 @@
+"""8-stage voice dialogue state machine with full edge-case & safety handling."""
+
+from __future__ import annotations
+
+import uuid
+from typing import Any
+from backend.config import Settings
+from backend.models import CallSession, CallStage, TranscriptTurn
+from backend.security.pii import hash_phone, scrub_caller_speech
+from backend.security.rate_limit import CallRateLimiter, check_call_caps
+from backend.storage.session_store import SessionStore
+from backend.storage.consent_store import ConsentStore
+from backend.adapters.llm_adapter import LLMAdapter
+from backend.adapters.speech_adapter import SpeechAdapterRegistry
+from backend.adapters.telephony_adapter import TelephonyAdapter
+from backend.engine.rule_loader import KnowledgeBase
+from backend.engine.eligibility import evaluate_schemes, next_missing_slot
+from backend.engine.nlu import parse_utterance
+from backend.engine.checklist import build_checklist, format_sms_checklist
+from backend.engine.kiosk import find_nearest_kiosk
+from backend.engine.status import lookup_application_status
+
+
+class DialogueOrchestrator:
+    """Coordinates call lifecycle, deterministic tools, privacy rules, and fallbacks."""
+
+    def __init__(
+        self,
+        settings: Settings,
+        kb: KnowledgeBase,
+        sessions: SessionStore,
+        consent_store: ConsentStore,
+        rate_limiter: CallRateLimiter,
+        llm: LLMAdapter,
+        speech: SpeechAdapterRegistry,
+        telephony: TelephonyAdapter,
+    ):
+        self.settings = settings
+        self.kb = kb
+        self.sessions = sessions
+        self.consent_store = consent_store
+        self.rate_limiter = rate_limiter
+        self.llm = llm
+        self.speech = speech
+        self.telephony = telephony
+
+    def _add_turn(
+        self,
+        session: CallSession,
+        speaker: str,
+        text: str,
+        confidence: float = 1.0,
+        slow_mode: bool = False,
+    ) -> None:
+        session.transcript.append(
+            TranscriptTurn(
+                speaker=speaker,
+                text=text,
+                language=session.language,
+                stage=session.stage,
+                confidence=confidence,
+                slow_mode=slow_mode,
+            )
+        )
+        if speaker == "bot":
+            session.last_bot_reply = text
+
+    def _finalize(self, session: CallSession, caller_text: str, bot_reply: str, slow: bool = False) -> CallSession:
+        session.tokens_used += self.llm.estimate_turn_tokens(caller_text, bot_reply)
+        self._add_turn(session, "bot", bot_reply, slow_mode=slow)
+        self.sessions.save(session)
+        self.consent_store.persist_if_consented(session)
+        return session
+
+    def start_call(
+        self,
+        phone_number: str,
+        call_type: str = "inbound",
+        language_hint: str | None = None,
+        simulate_outage: bool = False,
+    ) -> tuple[CallSession | None, str | None]:
+        phone_h = hash_phone(phone_number, self.settings.phone_hash_salt)
+        allowed, used = self.rate_limiter.check_and_increment(phone_h)
+        if not allowed:
+            return None, (
+                f"Daily limit reached ({used}/{self.settings.max_calls_per_day} calls today). "
+                "Please call back tomorrow or dial 181 for urgent help."
+            )
+
+        lang = language_hint if language_hint in self.kb.i18n else "hi"
+        session = CallSession(
+            session_id=str(uuid.uuid4())[:12],
+            phone_hash=phone_h,
+            language=lang,
+            ai_outage_mode=simulate_outage,
+        )
+
+        # Outage mode starts directly on scripted keypad menu — never a dead line
+        if simulate_outage:
+            session.stage = CallStage.KEYPAD_FALLBACK
+            reply = (
+                "Speech/AI service is temporarily unavailable. "
+                + self.kb.t(lang, "dtmf_fallback")
+            )
+            return self._finalize(session, "", reply), None
+
+        # 7-day follow-up callback enforces shared-phone privacy check first!
+        if call_type == "seven_day_followup":
+            saved = self.consent_store.load_by_phone_hash(phone_h)
+            if saved:
+                session.language = saved["language"]
+                session.consent_given = True
+            session.stage = CallStage.FOLLOW_UP
+            session.pending_privacy_check = True
+            reply = (
+                "Namaste, main Yojana Saathi se 7-din follow-up call kar raha hoon. "
+                + self.kb.t(session.language, "privacy_check")
+            )
+            return self._finalize(session, "", reply), None
+
+        # Missed-call callback or standard toll-free inbound greeting
+        prefix = "Aapki missed call mili thi. " if call_type == "missed_call_callback" else ""
+        reply = prefix + self.kb.t(lang, "greeting")
+        session.stage = CallStage.GREETING
+        return self._finalize(session, "", reply), None
+
+    def _awaiting_field(self, session: CallSession) -> str | None:
+        if session.stage == CallStage.UNDERSTAND:
+            return next_missing_slot(session.slots)
+        if session.stage == CallStage.APPLY:
+            return "family_phone"
+        if session.stage in {CallStage.FOLLOW_UP, CallStage.REJECTION}:
+            return "application_number"
+        return None
+
+    def handle_turn(
+        self,
+        session_id: str,
+        raw_text: str,
+        confidence: float = 0.95,
+        simulate_outage: bool = False,
+    ) -> CallSession:
+        session = self.sessions.get(session_id)
+        if not session:
+            raise KeyError("Session not found or expired (30-min TTL).")
+
+        if session.ended:
+            return session
+
+        # Check 6-minute duration and 4,000-token call caps
+        within_caps, cap_reason = check_call_caps(
+            session.started_at,
+            session.tokens_used,
+            self.settings.max_call_seconds,
+            self.settings.max_token_budget,
+        )
+        if not within_caps:
+            session.ended = True
+            session.stage = CallStage.ENDED
+            session.end_reason = cap_reason
+            cb = self.telephony.schedule_callback(days_ahead=0, reason=f"resume_after_{cap_reason}")
+            session.callbacks.append(cb)
+            reply = (
+                "Is call ka samay seema poori ho gayi hai. Humne aapki list surakshit rakhi hai "
+                "(agar aapne consent diya hai) aur 9 AM se 9 PM ke beech callback kar sakte hain."
+            )
+            return self._finalize(session, "", reply)
+
+        # Outage toggle mid-call -> graceful scripted keypad fallback
+        if simulate_outage or session.ai_outage_mode:
+            session.ai_outage_mode = True
+            session.stage = CallStage.KEYPAD_FALLBACK
+            self._add_turn(session, "caller", raw_text or "[audio]", confidence=confidence)
+            reply = self.kb.t(session.language, "dtmf_fallback")
+            return self._finalize(session, raw_text, reply)
+
+        # Step 1: Scrub PII & check prompt injection BEFORE storing or logging anything
+        scrub = scrub_caller_speech(raw_text)
+        cleaned_text = scrub.cleaned_text.strip()
+        self._add_turn(session, "caller", cleaned_text or "[silence/noise]", confidence=confidence)
+
+        # Step 2: Noise / Silence escalation (re-ask slower -> DTMF keypad -> human callback)
+        if not cleaned_text or cleaned_text.lower() in {"[noise]", "[silence]", "..."}:
+            session.silence_strikes += 1
+            if session.silence_strikes == 1:
+                return self._finalize(session, "", self.kb.t(session.language, "silence_retry"), slow=True)
+            if session.silence_strikes == 2:
+                session.stage = CallStage.KEYPAD_FALLBACK
+                return self._finalize(session, "", self.kb.t(session.language, "dtmf_fallback"))
+            cb = self.telephony.schedule_callback(days_ahead=0, reason="human_helpline_noise_fallback")
+            session.callbacks.append(cb)
+            session.stage = CallStage.ENDED
+            session.ended = True
+            session.end_reason = "human_helpline_callback"
+            return self._finalize(session, "", self.kb.t(session.language, "helpline_scheduled"))
+
+        session.silence_strikes = 0
+
+        # Step 3: Prompt injection guardrail (untrusted speech can NEVER change rules)
+        if scrub.injection_detected:
+            reply = (
+                "Main sirf sarkari niyamon ke hisab se jaankari de sakta hoon; "
+                "yojana ki patrata vibhag ke niyamon se hi tay hoti hai. "
+                "Kripya apni sahi jaankari batayein ya 'status' bolein."
+            )
+            return self._finalize(session, cleaned_text, reply)
+
+        # Step 4: Scam & PII disclosure guardrail
+        scam_prefix = ""
+        if scrub.had_sensitive_disclosure:
+            session.scam_warnings_issued += 1
+            scam_prefix = self.kb.t(session.language, "scam_warning") + " "
+
+        # Parse NLU
+        awaiting = self._awaiting_field(session)
+        nlu = parse_utterance(cleaned_text, session.slots, awaiting_field=awaiting)
+
+        # Step 5: Right to Erasure (DPDP Act 2023)
+        if nlu.is_delete_request:
+            self.consent_store.delete_caller_data(session.phone_hash)
+            session.consent_given = False
+            session.checklist = []
+            session.sms_log = []
+            return self._finalize(session, cleaned_text, self.kb.t(session.language, "deleted_ok"))
+
+        # Step 6: Distress priority override (181 & 112 FIRST)
+        if nlu.is_distress:
+            session.distress_triggered = True
+            return self._finalize(session, cleaned_text, self.kb.t(session.language, "distress_help"))
+
+        # Step 7: Interruption / "Dobara bolo" -> repeat previous turn slower
+        if nlu.is_repeat_request and session.last_bot_reply:
+            prefix = "Dheere dobara bol raha hoon: " if session.language != "en" else "Repeating slowly: "
+            return self._finalize(session, cleaned_text, prefix + session.last_bot_reply, slow=True)
+
+        # Step 8: Explicit language switch anytime ("Marwari mein bolo", "Tamil", "English")
+        if nlu.explicit_language_switch:
+            session.language = nlu.explicit_language_switch
+            if session.stage == CallStage.GREETING:
+                session.stage = CallStage.CONSENT
+                return self._finalize(session, cleaned_text, scam_prefix + self.kb.t(session.language, "consent_ask"))
+
+        # Step 9: Pending low-confidence confirmation resolution
+        if session.pending_confirmation:
+            pending_text = session.pending_confirmation["text"]
+            session.pending_confirmation = None
+            if nlu.is_yes:
+                # Re-process confirmed utterance at high confidence
+                nlu = parse_utterance(pending_text, session.slots, awaiting_field=awaiting)
+                cleaned_text = pending_text
+            else:
+                # Fall back dialect -> nearest major language -> Hindi
+                fallback_lang = self.speech.resolve_fallback_language(session.language)
+                session.language = fallback_lang
+                reply = (
+                    "Maaf kijiye, main aasan Hindi mein baat karta hoon. Kripya apni baat dheere dobara bolein."
+                    if fallback_lang == "hi"
+                    else "Sorry, let us try again slowly. Please repeat your answer."
+                )
+                return self._finalize(session, cleaned_text, reply, slow=True)
+
+        # Step 10: Low speech confidence (< 0.6) -> repeat what was heard and ask haan/nahi
+        if confidence < 0.6:
+            session.pending_confirmation = {"text": cleaned_text}
+            reply = (
+                f"Kya aapne kaha: '{cleaned_text}'? Haan ya nahi boliye."
+                if session.language != "en"
+                else f"Did you say: '{cleaned_text}'? Please say yes or no."
+            )
+            return self._finalize(session, cleaned_text, scam_prefix + reply, slow=True)
+
+        # Step 11: Contradiction resolution (never guess if age/district changes)
+        if session.pending_contradiction:
+            field_name = session.pending_contradiction["field"]
+            new_val = session.pending_contradiction["new_value"]
+            old_val = session.pending_contradiction["old_value"]
+            session.pending_contradiction = None
+            if nlu.is_yes or str(new_val).lower() in cleaned_text.lower():
+                setattr(session.slots, field_name, new_val)
+            elif nlu.is_no or str(old_val).lower() in cleaned_text.lower():
+                setattr(session.slots, field_name, old_val)
+        elif nlu.contradictions:
+            c = nlu.contradictions[0]
+            session.pending_contradiction = c
+            reply = (
+                f"Pehle aapne {c['field']} '{c['old_value']}' bataya tha, ab '{c['new_value']}' kaha. "
+                f"Kya '{c['new_value']}' sahi hai? Haan ya nahi boliye."
+                if session.language != "en"
+                else f"Earlier you said {c['field']} is {c['old_value']}, now {c['new_value']}. Is {c['new_value']} correct? Yes or no."
+            )
+            return self._finalize(session, cleaned_text, scam_prefix + reply)
+
+        # Step 12: Apply newly extracted slots
+        for k, v in nlu.extracted_slots.items():
+            setattr(session.slots, k, v)
+
+        # Step 13: Jump to Status / Rejection flow anytime caller asks for status
+        if nlu.is_status_intent and session.stage not in {CallStage.FOLLOW_UP, CallStage.REJECTION}:
+            session.stage = CallStage.FOLLOW_UP
+            if not session.privacy_confirmed:
+                session.pending_privacy_check = True
+                return self._finalize(session, cleaned_text, scam_prefix + self.kb.t(session.language, "privacy_check"))
+
+        # Step 14: Stage-by-stage state machine
+        reply = self._advance_stage(session, cleaned_text, nlu)
+        return self._finalize(session, cleaned_text, scam_prefix + reply)
+
+    def _advance_stage(self, session: CallSession, text: str, nlu: Any) -> str:
+        lang = session.language
+
+        # --- STAGE 1: GREETING -> CONSENT ---
+        if session.stage == CallStage.GREETING:
+            if nlu.detected_language:
+                session.language = nlu.detected_language
+                lang = session.language
+            session.stage = CallStage.CONSENT
+            # If caller already spoke their life problem in turn 1, remember slots and still ask consent
+            return self.kb.t(lang, "consent_ask")
+
+        # --- STAGE 2: CONSENT -> UNDERSTAND ---
+        if session.stage == CallStage.CONSENT:
+            if nlu.is_no:
+                session.consent_given = False
+                session.stage = CallStage.UNDERSTAND
+                missing = next_missing_slot(session.slots)
+                if session.slots.marital_status or session.slots.age or session.slots.occupation:
+                    return self.kb.t(lang, "consent_no") + " " + self._question_for_slot(lang, missing)
+                return self.kb.t(lang, "consent_no")
+            session.consent_given = True
+            session.stage = CallStage.UNDERSTAND
+            if session.slots.marital_status or session.slots.age or session.slots.occupation:
+                return self._continue_understand(session)
+            return self.kb.t(lang, "consent_yes")
+
+        # --- STAGE 3: UNDERSTAND -> SUGGEST ---
+        if session.stage == CallStage.UNDERSTAND:
+            return self._continue_understand(session)
+
+        # --- STAGE 4: SUGGEST -> PAPERS ---
+        if session.stage == CallStage.SUGGEST:
+            if nlu.is_no:
+                return self._move_to_apply(session)
+            session.stage = CallStage.PAPERS
+            session.current_doc_index = 0
+            return self._ask_current_document(session)
+
+        # --- STAGE 5: PAPERS -> APPLY ---
+        if session.stage == CallStage.PAPERS:
+            if session.checklist and session.current_doc_index < len(session.checklist):
+                doc = session.checklist[session.current_doc_index]
+                doc.status = "have" if nlu.is_yes else "missing"
+                session.current_doc_index += 1
+            if session.current_doc_index < len(session.checklist):
+                return self._ask_current_document(session)
+            return self._move_to_apply(session)
+
+        # --- STAGE 6: APPLY (Kiosk + SMS + 7-day callback) ---
+        if session.stage == CallStage.APPLY:
+            if nlu.family_phone:
+                sms_body = format_sms_checklist(
+                    session.matched_schemes, session.checklist, session.selected_kiosk, lang
+                )
+                msg = self.telephony.send_checklist_sms(nlu.family_phone, sms_body)
+                session.sms_log.append(msg)
+                cb = self.telephony.schedule_callback(days_ahead=7, reason="seven_day_application_followup")
+                session.callbacks.append(cb)
+                session.stage = CallStage.FOLLOW_UP
+                if lang == "en":
+                    return (
+                        f"I sent the checklist SMS to number ending {msg.to_masked[-4:]}. "
+                        f"I will also call back in 7 days ({cb.scheduled_window}). "
+                        "You can also say 'check status' anytime with your application number."
+                    )
+                return (
+                    f"Maine aapki checklist SMS number {msg.to_masked} par bhej di hai. "
+                    f"7 din baad ({cb.scheduled_window}) main status batane call karunga. "
+                    "Agar abhi kisi aavedan ka status dekhna ho toh 'status' bolein."
+                )
+            if nlu.is_no:
+                cb = self.telephony.schedule_callback(days_ahead=7, reason="seven_day_application_followup")
+                session.callbacks.append(cb)
+                session.stage = CallStage.FOLLOW_UP
+                return (
+                    "Theek hai, SMS nahi bheja. 7 din baad main status ke liye call karunga. "
+                    "Kya abhi koi aavedan status check karna hai?"
+                    if lang != "en"
+                    else "Okay, no SMS sent. I will follow up in 7 days. Would you like to check an application status now?"
+                )
+            return self.kb.t(lang, "ask_family_phone")
+
+        # --- STAGE 7 & 8: FOLLOW_UP & REJECTION RECOVERY ---
+        if session.stage in {CallStage.FOLLOW_UP, CallStage.REJECTION}:
+            if session.pending_privacy_check:
+                session.pending_privacy_check = False
+                if nlu.is_no:
+                    cb = self.telephony.schedule_callback(days_ahead=0, reason="private_callback_requested")
+                    session.callbacks.append(cb)
+                    return (
+                        "Koi baat nahi, aapki privacy zaroori hai. Hum baad mein (9 AM - 9 PM) call karenge jab aap akele hon."
+                        if lang != "en"
+                        else "Understood, your privacy comes first. We will call back later between 9 AM and 9 PM when you are alone."
+                    )
+                session.privacy_confirmed = True
+                if not session.slots.application_number:
+                    return self.kb.t(lang, "ask_app_number")
+
+            if not session.slots.application_number:
+                return self.kb.t(lang, "ask_app_number")
+
+            result = lookup_application_status(
+                session.slots.application_number,
+                self.kb.mock_applications,
+                self.kb.rejection_reasons,
+                lang,
+            )
+            session.status_lookup = result
+            if result.get("recovery"):
+                session.stage = CallStage.REJECTION
+                session.rejection_recovery = result["recovery"]
+                rec = result["recovery"]
+                kiosk = find_nearest_kiosk(self.kb.kiosks, session.slots.district, session.slots.block)
+                session.selected_kiosk = kiosk
+                fix_preview = " ".join(f"{i+1}) {s}" for i, s in enumerate(rec["fix_steps"]))
+                sms_text = (
+                    f"Meri Yojana Saathi | Fix Plan for {result['application_number']}: "
+                    f"{rec['title']}. Docs: {', '.join(rec['corrected_docs'])}. "
+                    f"Visit: {kiosk['name']}. Grievance: 181 / CPGRAMS (pgportal.gov.in)."
+                )
+                session.sms_log.append(self.telephony.send_checklist_sms("9829000000", sms_text))
+                cb = self.telephony.schedule_callback(days_ahead=7, reason="post_rejection_fix_followup")
+                session.callbacks.append(cb)
+                return (
+                    f"{result['summary']} Theek karne ka tarika: {fix_preview} "
+                    f"Shikayat ke liye: {rec['grievance_route']} "
+                    "Humne sudhari hui list SMS kar di hai aur 7 din baad callback lagaya hai."
+                )
+
+            return result["summary"] + (
+                " Kya koi aur madad chahiye?" if lang != "en" else " Can I help you with anything else?"
+            )
+
+        return self.kb.t(lang, "dtmf_fallback")
+
+    def _question_for_slot(self, lang: str, slot_name: str | None) -> str:
+        mapping = {
+            "age": "ask_age",
+            "district": "ask_district",
+            "marital_status": "ask_marital",
+            "annual_income": "ask_income",
+            "has_bank_account": "ask_bank",
+            "existing_pension": "ask_existing_pension",
+            "land_hectares": "ask_land",
+            "gender": "ask_gender",
+        }
+        return self.kb.t(lang, mapping.get(slot_name or "", "consent_yes"))
+
+    def _continue_understand(self, session: CallSession) -> str:
+        lang = session.language
+        missing = next_missing_slot(session.slots)
+        if missing is not None:
+            # Confirm key fact gently when age was just captured
+            confirm = ""
+            if session.slots.age and missing == "district":
+                confirm = (
+                    f"Aap {session.slots.age} saal ke/ki hain, theek hai. "
+                    if lang != "en"
+                    else f"Got it, you are {session.slots.age} years old. "
+                )
+            return confirm + self._question_for_slot(lang, missing)
+
+        # All key slots collected -> run deterministic YAML eligibility engine!
+        matches = evaluate_schemes(
+            session.slots,
+            self.kb.schemes,
+            language=lang,
+            stale_rule_days=self.settings.stale_rule_days,
+        )
+        session.matched_schemes = matches
+        if not matches:
+            session.stage = CallStage.APPLY
+            session.selected_kiosk = find_nearest_kiosk(
+                self.kb.kiosks, session.slots.district, session.slots.block
+            )
+            return self.kb.t(lang, "no_match")
+
+        session.checklist = build_checklist(matches, self.kb.schemes)
+        session.stage = CallStage.SUGGEST
+        top = matches[0]
+        extra = f" (+{len(matches)-1} aur yojana)" if len(matches) > 1 else ""
+        return f"{top.disclaimer}{extra} {self.kb.t(lang, 'next_step_papers')}"
+
+    def _ask_current_document(self, session: CallSession) -> str:
+        doc = session.checklist[session.current_doc_index]
+        if session.language == "en":
+            return f"Paper {session.current_doc_index + 1} of {len(session.checklist)}: Do you have {doc.name_en}? Say yes or no."
+        return f"Kagaz {session.current_doc_index + 1}/{len(session.checklist)}: Kya aapke paas {doc.name_hi} hai? Haan ya nahi boliye."
+
+    def _move_to_apply(self, session: CallSession) -> str:
+        lang = session.language
+        session.stage = CallStage.APPLY
+        kiosk = find_nearest_kiosk(self.kb.kiosks, session.slots.district, session.slots.block)
+        session.selected_kiosk = kiosk
+        missing = [d for d in session.checklist if d.status != "have"]
+
+        if lang == "en":
+            miss_txt = (
+                f"Missing papers: {', '.join(d.name_en for d in missing)}. "
+                if missing
+                else "All key papers are ready! "
+            )
+            return (
+                f"{miss_txt}Warning: Check that your name and birth year spelling match across Aadhaar, Jan Aadhaar, and Bank Passbook. "
+                f"Nearest e-Mitra: {kiosk['name']} ({kiosk['address_en']}). "
+                + self.kb.t(lang, "ask_family_phone")
+            )
+
+        miss_txt = (
+            "Yeh kagaz banwane honge: "
+            + ", ".join(f"{d.name_hi} ({d.where_to_get_hi})" for d in missing[:2])
+            + ". "
+            if missing
+            else "Aapke zaroori kagaz taiyaar hain! "
+        )
+        return (
+            f"{miss_txt}Dhyan dein: Aadhaar, Jan Aadhaar aur bank passbook mein naam aur janm-tithi ki spelling bilkul ek jaisi honi chahiye. "
+            f"Najdeeki e-Mitra: {kiosk['name']}, {kiosk['address_hi']}. "
+            + self.kb.t(lang, "ask_family_phone")
+        )
+
+    def handle_dtmf(self, session_id: str, digit: str) -> CallSession:
+        """Keypad menu handler for noisy homes, silence fallback, or AI outage mode."""
+        session = self.sessions.get(session_id)
+        if not session:
+            raise KeyError("Session not found.")
+        self._add_turn(session, "caller", f"[Keypad: {digit}]")
+
+        if digit == "1":
+            session.language = "hi"
+            session.ai_outage_mode = False
+            session.stage = CallStage.CONSENT if session.consent_given is None else CallStage.UNDERSTAND
+            reply = "Hindi chuni gayi. " + (
+                self.kb.t("hi", "consent_ask") if session.consent_given is None else self.kb.t("hi", "consent_yes")
+            )
+            return self._finalize(session, digit, reply)
+        if digit == "2":
+            session.language = "en"
+            session.ai_outage_mode = False
+            session.stage = CallStage.CONSENT if session.consent_given is None else CallStage.UNDERSTAND
+            reply = "English selected. " + (
+                self.kb.t("en", "consent_ask") if session.consent_given is None else self.kb.t("en", "consent_yes")
+            )
+            return self._finalize(session, digit, reply)
+        if digit == "3":
+            session.ai_outage_mode = False
+            session.stage = CallStage.FOLLOW_UP
+            session.pending_privacy_check = True
+            return self._finalize(session, digit, self.kb.t(session.language, "privacy_check"))
+        if digit == "9":
+            cb = self.telephony.schedule_callback(days_ahead=0, reason="dtmf_human_helpline")
+            session.callbacks.append(cb)
+            session.stage = CallStage.ENDED
+            session.ended = True
+            session.end_reason = "dtmf_human_callback"
+            return self._finalize(session, digit, self.kb.t(session.language, "helpline_scheduled"))
+        if digit == "0":
+            return self._finalize(session, digit, session.last_bot_reply or self.kb.t(session.language, "dtmf_fallback"), slow=True)
+
+        return self._finalize(session, digit, self.kb.t(session.language, "dtmf_fallback"))
+
+    def drop_call(self, session_id: str) -> CallSession:
+        session = self.sessions.get(session_id)
+        if not session:
+            raise KeyError("Session not found.")
+        session.dropped = True
+        self._add_turn(session, "system", "Call dropped due to weak rural network signal.")
+        self.sessions.save(session)
+        self.consent_store.persist_if_consented(session)
+        return session
+
+    def resume_dropped_call(self, phone_number: str) -> tuple[CallSession, bool]:
+        """Callback resumes saved checklist ONLY if caller consented; otherwise starts fresh."""
+        phone_h = hash_phone(phone_number, self.settings.phone_hash_salt)
+        saved = self.consent_store.load_by_phone_hash(phone_h)
+
+        if not saved:
+            sess, _ = self.start_call(phone_number, call_type="missed_call_callback")
+            assert sess is not None
+            return sess, False
+
+        session = CallSession(
+            session_id=str(uuid.uuid4())[:12],
+            phone_hash=phone_h,
+            language=saved["language"],
+            stage=CallStage(saved["stage"]),
+            consent_given=True,
+        )
+        from backend.models import CallerSlots, DocumentItem, SchemeMatch
+        session.slots = CallerSlots(**saved["slots"])
+        session.checklist = [DocumentItem(**d) for d in saved["checklist"]]
+        session.matched_schemes = [SchemeMatch(**s) for s in saved["matched_schemes"]]
+        session.selected_kiosk = saved["selected_kiosk"]
+
+        reply = (
+            "Namaste, pichhli call kat gayi thi. Aapki consent se maine aapki checklist aur jaankari sambhal kar rakhi thi — wahin se aage badhte hain!"
+            if session.language != "en"
+            else "Hello, our last call dropped. Because you consented, I resumed your saved checklist right where we left off!"
+        )
+        return self._finalize(session, "", reply), True
+
+    def delete_data(self, session_id: str) -> dict[str, Any]:
+        session = self.sessions.get(session_id)
+        if not session:
+            raise KeyError("Session not found.")
+        deleted_db = self.consent_store.delete_caller_data(session.phone_hash)
+        session.consent_given = False
+        session.checklist = []
+        session.sms_log = []
+        self._add_turn(session, "system", "DPDP Act 2023 erasure executed: consented records purged.")
+        self.sessions.save(session)
+        return {"deleted_db_records": deleted_db, "session": session}

@@ -1,0 +1,24 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: meri-yojana-saathi
+    ports:
+      - "3000:3000"
+    environment:
+      - APP_PORT=3000
+      - APP_ENV=prototype
+      - DATA_DIR=/app/data
+      - DB_PATH=/tmp/yojana_consent.db
+      # Optional keys: app boots and runs completely in deterministic local mode if omitted
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+      - SARVAM_API_KEY=${SARVAM_API_KEY:-}
+      - BHASHINI_API_KEY=${BHASHINI_API_KEY:-}
+      - EXOTEL_API_KEY=${EXOTEL_API_KEY:-}
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:3000/api/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 3

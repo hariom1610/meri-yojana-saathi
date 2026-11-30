@@ -1,0 +1,64 @@
+kiosks:
+  - id: KOTA-LAD-01
+    name: Gram Panchayat e-Mitra Kendra, Ladpura
+    district: kota
+    block: ladpura
+    address_hi: Gram Panchayat Bhawan ke paas, Ladpura, Kota
+    address_en: Near Gram Panchayat Bhawan, Ladpura, Kota
+    hours: Mon-Sat, 9:30 AM - 6:00 PM
+    fee_note_hi: Sarkari shulk rasid zaroor lein. Koi extra rishwat mat dijiye.
+    fee_note_en: Always ask for the official e-Mitra receipt.
+  - id: KOTA-SAN-02
+    name: Sangod Block e-Mitra & Atal Seva Kendra
+    district: kota
+    block: sangod
+    address_hi: Panchayat Samiti Parisar, Sangod, Kota
+    address_en: Panchayat Samiti Campus, Sangod, Kota
+    hours: Mon-Sat, 9:30 AM - 5:30 PM
+    fee_note_hi: Sarkari rasid maangein; shikayat ke liye 181 par call karein.
+    fee_note_en: Request official receipt; dial 181 for overcharging complaints.
+  - id: KOTA-KAI-03
+    name: Kaithoon Main Market e-Mitra Kendra
+    district: kota
+    block: kaithoon
+    address_hi: Bus Stand Road, Kaithoon, Kota
+    address_en: Bus Stand Road, Kaithoon, Kota
+    hours: Mon-Sat, 10:00 AM - 6:00 PM
+    fee_note_hi: Aavedan ke baad Token Number aur rasid zaroor lein.
+    fee_note_en: Collect your e-Mitra Token Number and printed receipt.
+  - id: KOTA-RAM-04
+    name: Ramganj Mandi Tehsil e-Mitra Kendra
+    district: kota
+    block: ramganjmandi
+    address_hi: Tehsil Karyalaya Gate ke saamne, Ramganj Mandi, Kota
+    address_en: Opposite Tehsil Office Gate, Ramganj Mandi, Kota
+    hours: Mon-Sat, 9:30 AM - 5:30 PM
+    fee_note_hi: Token number sambhal kar rakhein.
+    fee_note_en: Keep your application token number safe.
+  - id: JPR-SAN-01
+    name: Sanganer Panchayat Samiti e-Mitra Kendra
+    district: jaipur
+    block: sanganer
+    address_hi: Sanganer Block Office, Jaipur
+    address_en: Sanganer Block Office, Jaipur
+    hours: Mon-Sat, 9:30 AM - 6:00 PM
+    fee_note_hi: Sarkari shulk ki rasid zaroor lein.
+    fee_note_en: Always take the official e-Mitra receipt.
+  - id: JPR-BAS-02
+    name: Bassi Atal Seva Kendra e-Mitra
+    district: jaipur
+    block: bassi
+    address_hi: Main Chak Road, Bassi, Jaipur
+    address_en: Main Chak Road, Bassi, Jaipur
+    hours: Mon-Sat, 9:30 AM - 5:30 PM
+    fee_note_hi: Token number lena na bhoolein.
+    fee_note_en: Remember to collect your token receipt.
+  - id: JPR-AME-03
+    name: Amer Block e-Mitra Seva Kendra
+    district: jaipur
+    block: amer
+    address_hi: Tehsil Parisar, Amer, Jaipur
+    address_en: Tehsil Campus, Amer, Jaipur
+    hours: Mon-Sat, 9:30 AM - 6:00 PM
+    fee_note_hi: Sarkari rasid zaroor lein.
+    fee_note_en: Ask for the official receipt.

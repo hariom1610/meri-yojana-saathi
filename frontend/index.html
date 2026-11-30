@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Meri Yojana Saathi — Toll-Free Voice Welfare Navigator</title>
+  <link rel="stylesheet" href="/static/css/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge" aria-hidden="true">MYS</div>
+      <div>
+        <h1>Meri Yojana Saathi</h1>
+        <p class="subtitle">Toll-Free Voice Welfare Navigator · Prototype (Zero-Key Local Deterministic Mode)</p>
+      </div>
+    </div>
+    <div class="topbar-badges">
+      <span id="health-pill" class="pill pill-neutral">Checking backend…</span>
+      <span class="pill pill-info">DPDP 2023: Zero Audio / ID Storage</span>
+      <span class="pill pill-warn">Sarkari Yojana Muft Hai</span>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- COLUMN 1: FEATURE PHONE & VOICE SIMULATOR -->
+    <section class="panel phone-panel">
+      <div class="panel-header">
+        <h2>Toll-Free Phone Simulator</h2>
+        <span id="call-status-badge" class="pill pill-neutral">Idle</span>
+      </div>
+
+      <div class="phone-controls-row">
+        <label class="field-inline">
+          <span>Caller Phone</span>
+          <input id="caller-phone" type="text" value="9829000001" maxlength="10" />
+        </label>
+        <label class="field-inline">
+          <span>Call Mode</span>
+          <select id="call-type">
+            <option value="inbound">Toll-Free Inbound</option>
+            <option value="missed_call_callback">Missed-Call Callback</option>
+            <option value="seven_day_followup">7-Day Status Callback</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="call-action-bar">
+        <button id="btn-start-call" class="btn btn-primary">Dial 1800-YOJANA</button>
+        <button id="btn-drop-call" class="btn btn-outline" disabled>Drop Call</button>
+        <button id="btn-resume-call" class="btn btn-secondary">Callback Resume</button>
+        <button id="btn-tts-toggle" class="btn btn-ghost" title="Toggle voice readout">Voice: ON</button>
+      </div>
+
+      <div class="call-meta-strip">
+        <span>Lang: <strong id="meta-lang">hi</strong></span>
+        <span>Consent: <strong id="meta-consent">Not asked</strong></span>
+        <span>Timer: <strong id="meta-timer">00:00 / 06:00</strong></span>
+      </div>
+
+      <div id="transcript" class="transcript" aria-live="polite">
+        <div class="empty-state">
+          Click <strong>Dial 1800-YOJANA</strong> or pick a <strong>One-Click Demo Persona</strong> on the right to start a voice call.
+        </div>
+      </div>
+
+      <div class="composer">
+        <button id="btn-mic" class="btn btn-mic" disabled title="Push to speak using Browser Web Speech API">Mic</button>
+        <input id="utterance-input" type="text" placeholder="Speak or type caller utterance (Hindi / Hadoti / English / Marathi / Tamil)…" disabled />
+        <button id="btn-send" class="btn btn-primary" disabled>Send</button>
+      </div>
+
+      <details class="edge-box" open>
+        <summary>Edge-Case & Keypad Simulator Controls</summary>
+        <div class="edge-grid">
+          <div class="slider-row">
+            <label for="confidence-slider">Simulated ASR Confidence: <strong id="confidence-val">0.95</strong></label>
+            <input id="confidence-slider" type="range" min="0.20" max="1.00" step="0.05" value="0.95" />
+            <small>Slide below 0.60 to test repeat-back confirmation & dialect fallback.</small>
+          </div>
+
+          <div class="quick-edge-btns">
+            <button id="btn-silence" class="btn btn-xs btn-outline" disabled>Send Noise/Silence</button>
+            <button id="btn-repeat" class="btn btn-xs btn-outline" disabled>"Dobara bolo"</button>
+            <button id="btn-delete-data" class="btn btn-xs btn-danger" disabled>DPDP Delete Data</button>
+            <label class="toggle-inline">
+              <input id="toggle-outage" type="checkbox" />
+              <span>Simulate Speech/AI Outage</span>
+            </label>
+          </div>
+
+          <div class="keypad" aria-label="DTMF Phone Keypad">
+            <button class="key" data-digit="1">1<span>Hindi</span></button>
+            <button class="key" data-digit="2">2<span>English</span></button>
+            <button class="key" data-digit="3">3<span>Status</span></button>
+            <button class="key" data-digit="0">0<span>Repeat</span></button>
+            <button class="key" data-digit="9">9<span>Helpline</span></button>
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <!-- COLUMN 2: LIVE JOURNEY, ELIGIBILITY, CHECKLIST, KIOSK & SMS -->
+    <section class="panel journey-panel">
+      <div class="panel-header">
+        <h2>Caller Journey & Deterministic Output</h2>
+        <span id="stage-badge" class="pill pill-info">GREETING</span>
+      </div>
+
+      <ol id="stage-stepper" class="stepper">
+        <li data-stage="GREETING">1. Greet</li>
+        <li data-stage="CONSENT">2. Consent</li>
+        <li data-stage="UNDERSTAND">3. Understand</li>
+        <li data-stage="SUGGEST">4. Suggest</li>
+        <li data-stage="PAPERS">5. Papers</li>
+        <li data-stage="APPLY">6. Apply</li>
+        <li data-stage="FOLLOW_UP">7. Follow-up</li>
+        <li data-stage="REJECTION">8. Recovery</li>
+      </ol>
+
+      <div class="card">
+        <h3>Extracted Profile Slots (Normalized)</h3>
+        <div id="slots-grid" class="slots-grid">
+          <span class="muted">No caller facts captured yet.</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Tentative Eligible Schemes (Deterministic YAML Engine)</h3>
+        <p class="card-note">AI never decides eligibility. Department makes the final decision.</p>
+        <div id="schemes-list" class="stack">
+          <span class="muted">Schemes appear once basic caller details are gathered.</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Document Checklist & Mismatch Guard</h3>
+        <div id="mismatch-banner" class="alert-warn hidden">
+          <strong>Spelling Mismatch Guard:</strong> Verify exact Name &amp; Date of Birth spelling across Aadhaar, Jan Aadhaar, and Bank Passbook before visiting e-Mitra.
+        </div>
+        <div id="checklist-list" class="stack">
+          <span class="muted">Document checklist builds automatically after scheme match.</span>
+        </div>
+      </div>
+
+      <div class="two-col-cards">
+        <div class="card">
+          <h3>Nearest e-Mitra Kiosk</h3>
+          <div id="kiosk-box"><span class="muted">Pending district/block.</span></div>
+        </div>
+        <div class="card">
+          <h3>SMS Inbox & Callbacks</h3>
+          <div id="sms-box" class="stack"><span class="muted">No SMS or callbacks scheduled yet.</span></div>
+        </div>
+      </div>
+
+      <div id="recovery-card" class="card card-recovery hidden">
+        <h3>Rejection Recovery & Grievance Plan</h3>
+        <div id="recovery-box"></div>
+      </div>
+    </section>
+
+    <!-- COLUMN 3: PERSONA DEMOS, INTEGRATIONS ("KEY NOT SET") & TELEMETRY -->
+    <section class="panel side-panel">
+      <div class="panel-header">
+        <h2>One-Click Demo Personas</h2>
+        <span class="pill pill-neutral">7 Live Flows</span>
+      </div>
+      <p class="card-note">Click any scenario to run a real multi-turn conversation against the live backend API.</p>
+
+      <div class="persona-list">
+        <button class="persona-btn" data-persona="kota_widow">
+          <strong>1. Kota Widow (62, Hindi/Hadoti)</strong>
+          <span>Full 6-stage flow: Pension + Missing Death Cert + Kiosk + SMS</span>
+        </button>
+        <button class="persona-btn" data-persona="farmer">
+          <strong>2. Marginal Farmer (Kota, 4 Bigha)</strong>
+          <span>Matches PM-KISAN + NFSA Ration + Land record checklist</span>
+        </button>
+        <button class="persona-btn" data-persona="rejected_app">
+          <strong>3. Rejected Application (20260042)</strong>
+          <span>Shared-phone privacy check → Name Mismatch fix + CPGRAMS</span>
+        </button>
+        <button class="persona-btn" data-persona="distress">
+          <strong>4. Distress Caller (No Food / Abuse)</strong>
+          <span>Immediate 181 &amp; 112 safety helpline override</span>
+        </button>
+        <button class="persona-btn" data-persona="anonymous">
+          <strong>5. Privacy / Anonymous Caller</strong>
+          <span>Says "nahi" to consent → helps fully, saves zero DB data</span>
+        </button>
+        <button class="persona-btn" data-persona="tamil_migrant">
+          <strong>6. Tamil Migrant Worker</strong>
+          <span>Switches language to Tamil mid-call</span>
+        </button>
+        <button class="persona-btn" data-persona="injection_scam">
+          <strong>7. Scam &amp; Prompt Injection Guard</strong>
+          <span>Blocks rule-override attempt &amp; reminds never to pay bribes</span>
+        </button>
+      </div>
+
+      <div class="card">
+        <h3>External Connectors (Zero-Key Safe)</h3>
+        <p class="card-note">Boots with zero secret keys. Click <em>Test</em> to verify graceful <code>key not set</code> handling.</p>
+        <div id="integrations-list" class="stack"></div>
+        <div id="connector-toast" class="toast hidden"></div>
+      </div>
+
+      <div class="card">
+        <h3>Guardrails &amp; Cost Telemetry</h3>
+        <div class="telemetry-row">
+          <span>Token Budget</span>
+          <strong id="tel-tokens">0 / 4000</strong>
+        </div>
+        <div class="progress-bar"><div id="token-bar" class="progress-fill" style="width:0%"></div></div>
+        <div class="telemetry-row">
+          <span>Daily Call Limit</span>
+          <strong id="tel-rate">0 / 5 today</strong>
+        </div>
+        <div class="telemetry-row">
+          <span>Scam Warnings</span>
+          <strong id="tel-scam">0</strong>
+        </div>
+        <div class="telemetry-row">
+          <span>Distress Triggered</span>
+          <strong id="tel-distress">No</strong>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="/static/js/app.js"></script>
+</body>
+</html>

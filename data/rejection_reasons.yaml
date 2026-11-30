@@ -1,0 +1,79 @@
+reasons:
+  NAME_MISMATCH:
+    title_hi: Aadhaar aur Jan Aadhaar mein naam ki spelling alag hai
+    title_en: Name spelling mismatch between Aadhaar and Jan Aadhaar
+    explanation_hi: Aapke Aadhaar card aur Jan Aadhaar (ya bank passbook) mein naam ki spelling thodi alag hai, isliye computer ne form rok diya.
+    explanation_en: Your name spelling differs slightly between Aadhaar, Jan Aadhaar, or bank passbook, causing automatic rejection.
+    fix_steps_hi:
+      - e-Mitra par jakar Jan Aadhaar mein naam ko Aadhaar ke exact hisab se theek karwayein.
+      - Agar bank passbook mein spelling alag hai, toh bank shakha mein KYC update form dein.
+      - Update ke 7 din baad e-Mitra se dobara aavedan bhejein.
+    fix_steps_en:
+      - Visit e-Mitra to match your Jan Aadhaar name spelling exactly with Aadhaar.
+      - If bank passbook differs, submit a KYC name-correction request at your bank branch.
+      - Reapply at e-Mitra once the correction reflects (typically 7 days).
+    corrected_docs:
+      - Aadhaar Card (verify exact spelling)
+      - Updated Jan Aadhaar Card (matching spelling)
+      - Bank Passbook (matching spelling)
+    grievance_route_hi: Agar correction ke baad bhi 30 din tak file atki rahe, toh Rajasthan Sampark 181 par call karein ya CPGRAMS (pgportal.gov.in) par shikayat darj karwayein.
+    grievance_route_en: If stuck over 30 days after correction, call Rajasthan Sampark 181 or file a grievance on CPGRAMS (pgportal.gov.in).
+
+  MISSING_DEATH_CERT:
+    title_hi: Pati ka Mrityu Praman Patra nahi laga ya saaf nahi hai
+    title_en: Husband's Death Certificate missing or illegible
+    explanation_hi: Vidhwa pension ke liye pati ka pakka mrityu praman patra lagana zaroori hai. Purani parchi ya dhundhli photo reject ho jati hai.
+    explanation_en: An official Death Certificate is mandatory for widow pension; blurry scans or informal slips get rejected.
+    fix_steps_hi:
+      - Gram Panchayat Sachiv ya Nagar Nigam se Pehchan portal ka pakka mrityu praman patra lein.
+      - Uske baad Jan Aadhaar mein marital status ko 'Vidhwa' update karwayein.
+      - e-Mitra se saaf scan upload karke dobara aavedan karein.
+    fix_steps_en:
+      - Obtain an official Pehchan Portal Death Certificate from your Gram Panchayat Secretary.
+      - Update marital status to 'Widow' in Jan Aadhaar at e-Mitra.
+      - Re-upload clear scan and resubmit via e-Mitra.
+    corrected_docs:
+      - Official Death Certificate (Pehchan Portal)
+      - Updated Jan Aadhaar Card (Widow status)
+      - Aadhaar Card
+    grievance_route_hi: Praman patra banne mein deri ho toh Block Development Officer (BDO) ya 181 helpline par shikayat karein, aur kendriya madad ke liye CPGRAMS use karein.
+    grievance_route_en: For delays in certificate issuance, contact BDO / call 181, or escalate via CPGRAMS (pgportal.gov.in).
+
+  DBT_NOT_SEEDED:
+    title_hi: Bank khate mein Aadhaar DBT chalu nahi hai
+    title_en: Bank account not NPCI/DBT seeded
+    explanation_hi: Aapka aavedan pass ho gaya tha, par bank khate mein Aadhaar DBT chalu na hone se paisa atak gaya.
+    explanation_en: Your application was approved, but payment failed because Aadhaar DBT/NPCI seeding is inactive on your bank account.
+    fix_steps_hi:
+      - Apne bank shakha jakar Aadhaar DBT / NPCI seeding form bharein.
+      - 3 se 5 din baad passbook update karwake confirm karein.
+      - e-Mitra par jakar Jan Aadhaar mein wahi khata primary set karwayein.
+    fix_steps_en:
+      - Visit your bank branch and submit an Aadhaar NPCI/DBT seeding form.
+      - Confirm activation after 3-5 working days.
+      - Ensure the same account is set as primary in Jan Aadhaar at e-Mitra.
+    corrected_docs:
+      - Bank Passbook with active DBT/NPCI seeding confirmation
+      - Aadhaar Card
+      - Jan Aadhaar Card
+    grievance_route_hi: Bank mana kare toh Banking Ombudsman / 181 Rajasthan Sampark ya CPGRAMS (pgportal.gov.in) par shikayat darj karein.
+    grievance_route_en: If the bank refuses seeding, escalate via 181 Helpline or CPGRAMS (pgportal.gov.in).
+
+  INCOME_DOC_OUTDATED:
+    title_hi: Aay praman patra 6 mahine se purana hai
+    title_en: Income certificate expired (older than 6 months)
+    explanation_hi: Aapka aay praman patra purana ho chuka hai, isliye vibhag ne naya praman patra maanga hai.
+    explanation_en: Your income certificate has expired and needs a fresh verification.
+    fix_steps_hi:
+      - e-Mitra se naya aay praman patra form lein.
+      - Do gawahon aur Patwari/Sarpanch ke hastakshar karwayein.
+      - e-Mitra par upload karke file dobara bhejein.
+    fix_steps_en:
+      - Collect a fresh income declaration form from e-Mitra.
+      - Get verification signatures from Patwari/Sarpanch.
+      - Re-upload at e-Mitra to reopen the application.
+    corrected_docs:
+      - Fresh Verified Income Certificate (within 6 months)
+      - Jan Aadhaar Card
+    grievance_route_hi: Adhik samay lagne par 181 helpline ya CPGRAMS (pgportal.gov.in) par shikayat karein.
+    grievance_route_en: Report undue delays on 181 helpline or CPGRAMS (pgportal.gov.in).

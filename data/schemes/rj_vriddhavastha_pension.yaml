@@ -1,0 +1,73 @@
+id: rj_vriddhavastha_pension
+name_en: Mukhyamantri Vriddhajan Samman Pension Yojana
+name_hi: Mukhyamantri Vriddhajan Samman (Old-Age) Pension Yojana
+level: state
+state: rajasthan
+category: pension
+source_url: https://ssp.rajasthan.gov.in/
+last_verified: "2026-10-15"
+benefit_summary_en: Monthly social security pension for eligible senior citizens domiciled in Rajasthan. Exact monthly payout is set by Rajasthan Social Justice Department orders (TODO_VERIFY current rate on SSP portal).
+benefit_summary_hi: Rajasthan ke patra varishth nagarikon ke liye masik vriddhavastha pension. Sahi rashi vibhag ke vartaman aadesh ke anusar hoti hai (TODO_VERIFY SSP portal par).
+disclaimer_hi: Aapko vriddhavastha pension mil sakti hai. Pakka nahi, vibhag faisla karega.
+disclaimer_en: You may qualify for Rajasthan Old-Age Pension. Approval is not guaranteed; the department decides.
+apply_route:
+  primary: Visit nearest e-Mitra kiosk for SSP Rajasthan senior pension application
+  online: https://sso.rajasthan.gov.in/
+eligibility_rules:
+  all:
+    - field: state
+      op: eq
+      value: rajasthan
+    - field: annual_income
+      op: lte
+      value: 48000
+    - field: existing_pension
+      op: eq
+      value: false
+  any:
+    - all:
+        - field: gender
+          op: eq
+          value: female
+        - field: age
+          op: gte
+          value: 55
+    - all:
+        - field: gender
+          op: eq
+          value: male
+        - field: age
+          op: gte
+          value: 58
+    - all:
+        - field: gender
+          op: eq
+          value: other
+        - field: age
+          op: gte
+          value: 55
+required_documents:
+  - key: aadhaar
+    name_hi: Aadhaar Card
+    name_en: Aadhaar Card
+    where_to_get_hi: Najdeeki Aadhaar Kendra ya e-Mitra par update karwayein
+    where_to_get_en: Nearest Aadhaar Seva Kendra
+    mismatch_risk: Verify name and age match Jan Aadhaar and bank passbook.
+  - key: jan_aadhaar
+    name_hi: Jan Aadhaar Card
+    name_en: Jan Aadhaar Card
+    where_to_get_hi: Najdeeki e-Mitra par banwayein ya update karwayein
+    where_to_get_en: Nearest e-Mitra kiosk
+    mismatch_risk: Ensure applicant age and bank account are updated in Jan Aadhaar.
+  - key: bank_passbook
+    name_hi: Bank Passbook (DBT chalu khata)
+    name_en: Bank Passbook (DBT-enabled account)
+    where_to_get_hi: Bank shakha se passbook aur DBT status check karwayein
+    where_to_get_en: Bank branch
+    mismatch_risk: Name spelling mismatch blocks pension transfers.
+  - key: age_proof
+    name_hi: Umra ka Praman Patra
+    name_en: Age Proof Document
+    where_to_get_hi: Voter ID, ration card, ya sarkari doctor ka umra praman patra
+    where_to_get_en: Voter ID or government medical age certificate
+    mismatch_risk: Conflicting ages between cards is a top rejection reason.

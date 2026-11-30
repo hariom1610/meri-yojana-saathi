@@ -1,0 +1,23 @@
+name: Meri Yojana Saathi CI
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  verify-rules-and-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Validate YAML schemes & source URLs (strict gate)
+        run: pytest tests/test_yaml_integrity.py -v
+      - name: Run full test suite (120+ scheme rules, security, edge cases, 10 personas)
+        run: pytest tests/ -v

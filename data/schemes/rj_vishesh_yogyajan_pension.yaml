@@ -1,0 +1,54 @@
+id: rj_vishesh_yogyajan_pension
+name_en: Mukhyamantri Vishesh Yogyajan Samman Pension Yojana
+name_hi: Mukhyamantri Vishesh Yogyajan (Divyang) Pension Yojana
+level: state
+state: rajasthan
+category: disability
+source_url: https://ssp.rajasthan.gov.in/
+last_verified: "2026-10-15"
+benefit_summary_en: Monthly pension support for eligible persons with 40% or more benchmark disability residing in Rajasthan (TODO_VERIFY latest monthly rate on SSP portal).
+benefit_summary_hi: Rajasthan ke 40 pratishat ya adhik divyangta wale patra nagarikon ke liye masik pension sahayata (TODO_VERIFY SSP portal par).
+disclaimer_hi: Aapko divyang pension mil sakti hai. Pakka nahi, vibhag faisla karega.
+disclaimer_en: You may qualify for Rajasthan Disability Pension. Final approval rests with the department.
+apply_route:
+  primary: Apply via nearest e-Mitra kiosk with UDID / Disability Certificate
+  online: https://sso.rajasthan.gov.in/
+eligibility_rules:
+  all:
+    - field: state
+      op: eq
+      value: rajasthan
+    - field: has_disability
+      op: eq
+      value: true
+    - field: annual_income
+      op: lte
+      value: 60000
+    - field: existing_pension
+      op: eq
+      value: false
+required_documents:
+  - key: aadhaar
+    name_hi: Aadhaar Card
+    name_en: Aadhaar Card
+    where_to_get_hi: Najdeeki Aadhaar Kendra
+    where_to_get_en: Nearest Aadhaar Center
+    mismatch_risk: Name must match UDID card and Jan Aadhaar.
+  - key: jan_aadhaar
+    name_hi: Jan Aadhaar Card
+    name_en: Jan Aadhaar Card
+    where_to_get_hi: Najdeeki e-Mitra kiosk
+    where_to_get_en: Nearest e-Mitra kiosk
+    mismatch_risk: Mark disability status inside Jan Aadhaar profile.
+  - key: disability_certificate
+    name_hi: Divyangta Praman Patra (UDID / 40% ya adhik)
+    name_en: Disability Certificate / UDID Card (40% or above)
+    where_to_get_hi: Zila sarkari aspatal (Medical Board) ya swavlambancard.gov.in par e-Mitra se
+    where_to_get_en: District Government Hospital Medical Board or e-Mitra (UDID portal)
+    mismatch_risk: Disability percentage must be 40% or higher and clearly legible.
+  - key: bank_passbook
+    name_hi: Bank Passbook
+    name_en: Bank Passbook
+    where_to_get_hi: Bank shakha se DBT chalu karwayein
+    where_to_get_en: Your bank branch
+    mismatch_risk: Name mismatch can pause pension payout.
