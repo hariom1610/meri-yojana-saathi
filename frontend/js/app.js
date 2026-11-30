@@ -9,6 +9,7 @@ let activeSession = null;
 let lastRateLimit = null;
 let timerInterval = null;
 let callSeconds = 0;
+let isCallActive = false;
 let isListening = false;
 let isRunningPersona = false;
 let micBlocked = false;
@@ -189,24 +190,24 @@ async function startListening() {
   );
 }
 
-function applySession(session, rateLimit = null, speakLatest = true, allowAutoListen = true) {
+function applySession(session, rateLimit = null, speakLatest = true, allowAutoListen = true, ttsOverride = null) {
   activeSession = session;
+  isCallActive = Boolean(session && !session.ended && !session.dropped);
   if (rateLimit) lastRateLimit = rateLimit;
   renderSession(session, lastRateLimit);
-  setCallControlsEnabled(!session.ended && !session.dropped);
-  if (session.ended || session.dropped) {
+  setCallControlsEnabled(isCallActive);
+  if (!isCallActive) {
     stopTimer();
     clearAutoListen();
   }
-  if (speakLatest && session.last_bot_reply) {
+  const spokenText = ttsOverride || session.last_bot_reply;
+  if (speakLatest && spokenText) {
     const lastTurn = session.transcript[session.transcript.length - 1];
-    speech.speak(session.last_bot_reply, session.language, Boolean(lastTurn?.slow_mode), () => {
+    speech.speak(spokenText, session.language, Boolean(lastTurn?.slow_mode), () => {
       if (
         allowAutoListen &&
-        speech.ttsEnabled &&
-        activeSession &&
-        !activeSession.ended &&
-        !activeSession.dropped &&
+        isCallActive &&
+        speech.voiceEnabled &&
         !isListening &&
         !micBlocked &&
         !isRunningPersona
@@ -214,17 +215,15 @@ function applySession(session, rateLimit = null, speakLatest = true, allowAutoLi
         clearAutoListen();
         autoListenTimer = setTimeout(() => {
           if (
-            speech.ttsEnabled &&
-            activeSession &&
-            !activeSession.ended &&
-            !activeSession.dropped &&
+            isCallActive &&
+            speech.voiceEnabled &&
             !isListening &&
             !micBlocked &&
             !isRunningPersona
           ) {
             startListening();
           }
-        }, 400);
+        }, 350);
       }
     });
   }
@@ -272,12 +271,13 @@ function renderIntegrations(integrations) {
 
 async function startNewCall(phoneOverride = null, typeOverride = null, speakLatest = true) {
   clearAutoListen();
+  isCallActive = true;
   const phone = phoneOverride || document.getElementById("caller-phone").value.trim() || "9829000001";
   const callType = typeOverride || document.getElementById("call-type").value;
   const simulateOutage = document.getElementById("toggle-outage").checked;
   const data = await api.startCall({ phone_number: phone, call_type: callType, simulate_outage: simulateOutage });
   startTimer();
-  applySession(data.session, data.rate_limit, speakLatest, speakLatest);
+  applySession(data.session, data.rate_limit, speakLatest, speakLatest, data.tts_text);
 }
 
 async function submitUtterance(textOverride = null, confOverride = null) {
@@ -294,7 +294,7 @@ async function submitUtterance(textOverride = null, confOverride = null) {
     confidence,
     simulate_outage: simulateOutage,
   });
-  applySession(data.session);
+  applySession(data.session, null, true, true, data.tts_text);
 }
 
 async function runPersona(key) {
@@ -305,6 +305,7 @@ async function runPersona(key) {
   speech.stopSpeaking();
   setMicStatus("");
   isRunningPersona = true;
+  isCallActive = true;
 
   document.getElementById("caller-phone").value = script.phone;
   document.getElementById("call-type").value = script.callType;
@@ -314,6 +315,7 @@ async function runPersona(key) {
 
   try {
     await startNewCall(script.phone, script.callType, false);
+    let lastTtsText = null;
     for (const turn of script.turns) {
       await new Promise((r) => setTimeout(r, 260));
       const data = await api.sendTurn({
@@ -322,10 +324,12 @@ async function runPersona(key) {
         confidence: 0.95,
         simulate_outage: false,
       });
-      applySession(data.session, null, false, false);
+      lastTtsText = data.tts_text;
+      applySession(data.session, null, false, false, data.tts_text);
     }
-    if (activeSession?.last_bot_reply) {
-      speech.speak(activeSession.last_bot_reply, activeSession.language, false, null);
+    const finalSpeech = lastTtsText || activeSession?.last_bot_reply;
+    if (finalSpeech) {
+      speech.speak(finalSpeech, activeSession.language, false, null);
     }
   } catch (err) {
     alert(`Persona demo note: ${err.message}`);
@@ -347,6 +351,7 @@ function wireEvents() {
 
   document.getElementById("btn-drop-call").addEventListener("click", async () => {
     if (!activeSession) return;
+    isCallActive = false;
     clearAutoListen();
     speech.stopListening();
     speech.stopSpeaking();
@@ -362,13 +367,13 @@ function wireEvents() {
     const phone = document.getElementById("caller-phone").value.trim() || "9829000001";
     const data = await api.resumeCall(phone);
     startTimer();
-    applySession(data.session);
+    applySession(data.session, null, true, true, data.tts_text);
   });
 
   document.getElementById("btn-tts-toggle").addEventListener("click", (e) => {
-    speech.ttsEnabled = !speech.ttsEnabled;
-    e.currentTarget.textContent = `Voice: ${speech.ttsEnabled ? "ON" : "OFF"}`;
-    if (!speech.ttsEnabled) {
+    speech.voiceEnabled = !speech.voiceEnabled;
+    e.currentTarget.textContent = `Voice: ${speech.voiceEnabled ? "ON" : "OFF"}`;
+    if (!speech.voiceEnabled) {
       clearAutoListen();
       speech.stopSpeaking();
     }
@@ -390,7 +395,7 @@ function wireEvents() {
     clearAutoListen();
     speech.stopSpeaking();
     const res = await api.deleteData(activeSession.session_id);
-    applySession(res.session, null, true, false);
+    applySession(res.session, null, true, false, res.tts_text);
   });
 
   document.querySelectorAll(".keypad .key").forEach((btn) => {
@@ -399,7 +404,7 @@ function wireEvents() {
         await startNewCall(null, null, false);
       }
       const data = await api.sendDtmf({ session_id: activeSession.session_id, digit: btn.dataset.digit });
-      applySession(data.session);
+      applySession(data.session, null, true, true, data.tts_text);
     });
   });
 

@@ -11,7 +11,7 @@ from backend.models import (
     StartCallRequest,
     TurnRequest,
 )
-from backend.engine.dialogue import DialogueOrchestrator
+from backend.engine.dialogue import DialogueOrchestrator, to_devanagari_tts
 
 
 def build_router(orchestrator: DialogueOrchestrator, settings: Settings) -> APIRouter:
@@ -57,6 +57,7 @@ def build_router(orchestrator: DialogueOrchestrator, settings: Settings) -> APIR
             raise HTTPException(status_code=429, detail=error or "Rate limit exceeded")
         return {
             "session": session.model_dump(),
+            "tts_text": to_devanagari_tts(session.last_bot_reply, session.language),
             "rate_limit": {
                 "used": orchestrator.rate_limiter.get_usage(session.phone_hash),
                 "max": settings.max_calls_per_day,
@@ -72,7 +73,10 @@ def build_router(orchestrator: DialogueOrchestrator, settings: Settings) -> APIR
                 confidence=req.confidence,
                 simulate_outage=req.simulate_outage,
             )
-            return {"session": session.model_dump()}
+            return {
+                "session": session.model_dump(),
+                "tts_text": to_devanagari_tts(session.last_bot_reply, session.language),
+            }
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
 
@@ -80,7 +84,10 @@ def build_router(orchestrator: DialogueOrchestrator, settings: Settings) -> APIR
     def send_dtmf(req: DTMFRequest):
         try:
             session = orchestrator.handle_dtmf(req.session_id, req.digit)
-            return {"session": session.model_dump()}
+            return {
+                "session": session.model_dump(),
+                "tts_text": to_devanagari_tts(session.last_bot_reply, session.language),
+            }
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
 
@@ -98,15 +105,21 @@ def build_router(orchestrator: DialogueOrchestrator, settings: Settings) -> APIR
             session, resumed = orchestrator.resume_dropped_call(req.phone_number)
         except PermissionError as exc:
             raise HTTPException(status_code=429, detail=str(exc)) from exc
-        return {"resumed_from_consent_store": resumed, "session": session.model_dump()}
+        return {
+            "resumed_from_consent_store": resumed,
+            "session": session.model_dump(),
+            "tts_text": to_devanagari_tts(session.last_bot_reply, session.language),
+        }
 
     @router.post("/call/delete-data")
     def delete_data(req: SessionActionRequest):
         try:
             result = orchestrator.delete_data(req.session_id)
+            session = result["session"]
             return {
                 "deleted_db_records": result["deleted_db_records"],
-                "session": result["session"].model_dump(),
+                "session": session.model_dump(),
+                "tts_text": to_devanagari_tts(session.last_bot_reply, session.language),
             }
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc

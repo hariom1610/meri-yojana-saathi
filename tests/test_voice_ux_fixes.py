@@ -2,10 +2,16 @@
 
 from __future__ import annotations
 
+import tempfile
 from pathlib import Path
 
+from fastapi.routing import APIRoute
+
+from backend.config import Settings
+from backend.engine.dialogue import to_devanagari_tts
 from backend.engine.nlu import parse_utterance
-from backend.models import CallerSlots, CallStage
+from backend.main import create_app
+from backend.models import CallerSlots, CallStage, StartCallRequest, TurnRequest
 from tests.conftest import make_test_orchestrator
 
 
@@ -37,15 +43,69 @@ def test_speech_js_and_app_js_sanitization_and_handsfree_loop():
     app_js = (REPO_ROOT / "frontend" / "js" / "app.js").read_text(encoding="utf-8")
 
     assert "sanitizeForSpeech" in speech_js
-    assert "Kaagaz" in speech_js
-    assert "utter.onend" in speech_js
+    assert "toDevanagariTTS" in speech_js
+    assert "pickVoice" in speech_js
+    assert "voiceschanged" in speech_js
+    assert "utter.rate = slow ? 0.78 : 0.93;" in speech_js
+    assert "utter.pitch = 1.0;" in speech_js
+    assert "this.stopListening();" in speech_js
+    assert "utter.onend = finish;" in speech_js
+    assert "utter.onerror = finish;" in speech_js
+    assert "Didn't catch that — tap mic or type below" in speech_js
     assert "interimResults = true" in speech_js
     assert "not-allowed" in speech_js
     assert "unsupported" in speech_js
 
-    assert "400" in app_js
+    assert "isCallActive" in app_js
+    assert "350" in app_js
     assert "startListening" in app_js
     assert "Sun raha hoon... / Listening:" in app_js
+
+
+def test_to_devanagari_tts_and_api_tts_text_field():
+    spoken = to_devanagari_tts(
+        "Kagaz 2/5: Kya aapke paas Jan Aadhaar Card hai? Check https://ssp.rajasthan.gov.in/ (DBT). Haan ya nahi boliye.",
+        lang="hi",
+    )
+    assert "Kagaz" not in spoken and "https://" not in spoken and "DBT" not in spoken
+    assert "क्या आपके पास" in spoken
+    assert "जन आधार कार्ड" in spoken
+    assert "हाँ या नहीं बोलिए" in spoken
+
+    digits_spoken = to_devanagari_tts("181 ya 112 par call karein", lang="hi")
+    assert "१८१" in digits_spoken and "११२" in digits_spoken
+
+    tmp_dir = Path(tempfile.mkdtemp(prefix="yojana_tts_api_"))
+    cfg = Settings(
+        app_env="test",
+        app_port=3000,
+        data_dir=REPO_ROOT / "data",
+        frontend_dir=REPO_ROOT / "frontend",
+        db_path=tmp_dir / "consent.db",
+        phone_hash_salt="salt-tts",
+        session_ttl_minutes=30,
+        consent_retention_days=90,
+        max_calls_per_day=100,
+        max_call_seconds=360,
+        max_token_budget=4000,
+        stale_rule_days=90,
+        anthropic_api_key="",
+        sarvam_api_key="",
+        bhashini_api_key="",
+        exotel_api_key="",
+    )
+    app = create_app(cfg)
+    routes = {r.path: r for r in app.routes if isinstance(r, APIRoute)}
+
+    started = routes["/api/call/start"].endpoint(StartCallRequest(phone_number="9829899991"))
+    assert "tts_text" in started and "नमस्ते" in started["tts_text"]
+    sid = started["session"]["session_id"]
+
+    turn_res = routes["/api/call/turn"].endpoint(TurnRequest(session_id=sid, text="Hindi"))
+    assert "tts_text" in turn_res and "हां" not in turn_res["tts_text"] or "हाँ" in turn_res["tts_text"]
+
+    resumed = routes["/api/call/resume"].endpoint(StartCallRequest(phone_number="9829899992"))
+    assert "tts_text" in resumed and "नमस्ते" in resumed["tts_text"]
 
 
 def test_english_yes_no_variants_in_nlu():

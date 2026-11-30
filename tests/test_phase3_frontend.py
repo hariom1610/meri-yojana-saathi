@@ -38,7 +38,6 @@ def test_speech_js_has_onend_and_expected_stt_tts_locales():
     assert "rec.onend" in speech_js
     assert 'hi: "hi-IN"' in speech_js
     assert 'hadoti: "hi-IN"' in speech_js
-    assert 'hi: "en-IN"' in speech_js
-    assert 'hadoti: "en-IN"' in speech_js
-    assert 'mr: "en-IN"' in speech_js
-    assert 'ta: "en-IN"' in speech_js
+    assert 'mr: "mr-IN"' in speech_js
+    assert 'ta: "ta-IN"' in speech_js
+    assert 'en: "en-IN"' in speech_js
