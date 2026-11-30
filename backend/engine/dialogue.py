@@ -365,6 +365,20 @@ _TTS_WORD_TO_DEVANAGARI: dict[str, str] = {
     "shakha": "शाखा",
     "kendra": "केंद्र",
     "sakhi": "सखी",
+    "liye": "लिए",
+    "yeh": "यह",
+    "chahte": "चाहते",
+    "rehte": "रहते",
+    "praman": "प्रमाण",
+    "ab": "अब",
+    "banwayein": "बनवाएं",
+    "janm": "जन्म",
+    "tithi": "तिथि",
+    "bhawan": "भवन",
+    "bolein": "बोलें",
+    "sadasyon": "सदस्यों",
+    "office": "ऑफिस",
+    "checklist": "चेकलिस्ट",
 }
 
 

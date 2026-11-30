@@ -49,6 +49,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.orchestrator = orchestrator
     app.state.settings = cfg
 
+    @app.middleware("http")
+    async def _no_cache_for_ui(request, call_next):
+        response = await call_next(request)
+        if request.url.path == "/" or request.url.path.startswith("/static"):
+            response.headers["Cache-Control"] = "no-store"
+        return response
+
     app.include_router(build_router(orchestrator, cfg))
 
     if cfg.frontend_dir.exists():

@@ -25,7 +25,7 @@ pip install -r requirements-dev.txt
 uvicorn backend.main:app --host 0.0.0.0 --port 3000
 ```
 
-### Run Automated Test Suite (CI Gate + 120 Scheme Tests + 10 Persona Journeys)
+### Run Automated Test Suite (CI Gate + 53 automated tests incl. 10 Persona Journeys)
 
 ```bash
 pytest tests/ -v
@@ -54,7 +54,7 @@ Every file owns one clear responsibility:
 - `backend/storage/` — 30-min TTL session store (Redis-ready interface) + consent-only SQLite store (90-day TTL, right to erasure).
 - `backend/adapters/` — Swappable Claude LLM, Sarvam/Bhashini Speech, and Exotel Telephony interfaces with zero-key fallbacks.
 - `frontend/` — Offline-ready, zero-CDN Browser Phone Simulator with Web Speech API mic/TTS, DTMF keypad, live checklist, and telemetry.
-- `tests/` — Strict YAML CI check, 120 scheme matrix tests (20 per scheme), security/privacy tests, edge-case tests, and 10 end-to-end persona tests.
+- `tests/` — Strict YAML CI check, scheme eligibility matrix tests, security/privacy tests, edge-case tests, and 10 end-to-end persona tests.
 
 ---
 

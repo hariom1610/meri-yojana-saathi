@@ -4,7 +4,7 @@
 
 1. **Deterministic Eligibility Only:** All scheme matching runs in `backend/engine/eligibility.py` against declarative YAML rules (`data/schemes/*.yaml`). An LLM never decides eligibility, never invents rupee amounts (benefit summaries direct callers to the official portal / e-Mitra / 181 for exact amounts), and untrusted caller speech can never mutate rules or tool permissions.
 2. **Privacy by Construction (DPDP Act 2023):**
-   - Phone numbers are irreversibly hashed with a salted SHA-256 digest (`security/pii.py`).
+   - Phone numbers are pseudonymised with a salted SHA-256 hash (`security/pii.py`).
    - Sensitive 12-digit IDs, OTPs, PINs, and bank account numbers are scrubbed *before* session state storage or logging.
    - Zero audio recordings stored. Zero database persistence unless `consent_given == True`. Immediate erasure via *"mera data delete karo"*.
 3. **Graceful Degradation (Never a Dead Line):**

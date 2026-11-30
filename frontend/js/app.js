@@ -178,9 +178,12 @@ async function startListening() {
         micBlocked = true;
       }
       setMicStatus(errMsg, true);
+      if (errCode === "no-speech" && isCallActive) {
+        submitUtterance("", 0.3).catch((err) => setMicStatus(err.message, true));
+      }
     },
     () => {
-      setMicListeningState(false);
+      if (!speech.micActive) setMicListeningState(false);
     },
     (interimText) => {
       const input = document.getElementById("utterance-input");
@@ -412,6 +415,17 @@ function wireEvents() {
     btn.addEventListener("click", () => runPersona(btn.dataset.persona));
   });
 }
+
+setTimeout(() => {
+  try {
+    const hasHi = (window.speechSynthesis?.getVoices() || []).some((v) => String(v.lang).toLowerCase().startsWith("hi"));
+    if (!hasHi && !activeSession) {
+      setMicStatus("Hindi voice not found in this browser — try Edge or Chrome on Android. Text replies still work.", true);
+    }
+  } catch (_) {
+    // ignore
+  }
+}, 1500);
 
 initHealth();
 wireEvents();

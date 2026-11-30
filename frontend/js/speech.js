@@ -205,6 +205,20 @@ const TTS_WORD_TO_DEVANAGARI = {
   vibhag: "विभाग",
   faisla: "फ़ैसला",
   pakka: "पक्का",
+  liye: "लिए",
+  yeh: "यह",
+  chahte: "चाहते",
+  rehte: "रहते",
+  praman: "प्रमाण",
+  ab: "अब",
+  banwayein: "बनवाएं",
+  janm: "जन्म",
+  tithi: "तिथि",
+  bhawan: "भवन",
+  bolein: "बोलें",
+  sadasyon: "सदस्यों",
+  office: "ऑफिस",
+  checklist: "चेकलिस्ट",
 };
 
 let cachedVoices = [];
@@ -315,6 +329,10 @@ export class BrowserSpeech {
     return Boolean(this.SpeechRecognition);
   }
 
+  get micActive() {
+    return Boolean(this._activeRec);
+  }
+
   stopSpeaking() {
     this._speakToken += 1;
     if (this._speakFallbackTimer) {
@@ -353,6 +371,7 @@ export class BrowserSpeech {
 
     const spoken = sanitizeForSpeech(text, lang);
     if (!this.ttsEnabled || !("speechSynthesis" in window) || !spoken) {
+      if (onDone) onDone();
       return;
     }
 
@@ -375,6 +394,7 @@ export class BrowserSpeech {
 
       const targetLang = TTS_LANG_TO_BCP47[lang] || "hi-IN";
       const utter = new SpeechSynthesisUtterance(spoken);
+      this._utter = utter; // keep a reference so Chrome does not garbage-collect it before onend fires
       utter.lang = targetLang;
       const chosenVoice = pickVoice(targetLang);
       if (chosenVoice) {
@@ -444,6 +464,7 @@ export class BrowserSpeech {
 
     rec.onerror = (event) => {
       const code = event.error || "unknown";
+      if (code === "aborted") return;
       if (code === "no-speech") {
         hadNoSpeech = true;
         this._consecutiveNoSpeech += 1;
