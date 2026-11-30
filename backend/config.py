@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -83,7 +84,7 @@ def load_settings() -> Settings:
         app_port=int(os.getenv("APP_PORT", "3000")),
         data_dir=Path(os.getenv("DATA_DIR", str(repo_root / "data"))),
         frontend_dir=Path(os.getenv("FRONTEND_DIR", str(repo_root / "frontend"))),
-        db_path=Path(os.getenv("DB_PATH", "/tmp/yojana_consent.db")),
+        db_path=Path(os.getenv("DB_PATH", str(Path(tempfile.gettempdir()) / "yojana_consent.db"))),
         phone_hash_salt=os.getenv("PHONE_HASH_SALT", "yojana-saathi-prototype-salt-v1"),
         session_ttl_minutes=int(os.getenv("SESSION_TTL_MINUTES", "30")),
         consent_retention_days=int(os.getenv("CONSENT_RETENTION_DAYS", "90")),

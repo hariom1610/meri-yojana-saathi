@@ -6,8 +6,8 @@ state: rajasthan
 category: pension
 source_url: https://ssp.rajasthan.gov.in/
 last_verified: "2026-10-15"
-benefit_summary_en: Monthly social security pension for eligible senior citizens domiciled in Rajasthan. Exact monthly payout is set by Rajasthan Social Justice Department orders (TODO_VERIFY current rate on SSP portal).
-benefit_summary_hi: Rajasthan ke patra varishth nagarikon ke liye masik vriddhavastha pension. Sahi rashi vibhag ke vartaman aadesh ke anusar hoti hai (TODO_VERIFY SSP portal par).
+benefit_summary_en: "Monthly social security pension for eligible senior citizens domiciled in Rajasthan. Exact monthly payout is set by Rajasthan Social Justice Department orders (exact amount: check the official SSP portal / e-Mitra / 181)."
+benefit_summary_hi: "Rajasthan ke patra varishth nagarikon ke liye masik vriddhavastha pension. Sahi rashi vibhag ke vartaman aadesh ke anusar hoti hai (sahi rashi: SSP portal / e-Mitra / 181 par jaanchein)."
 disclaimer_hi: Aapko vriddhavastha pension mil sakti hai. Pakka nahi, vibhag faisla karega.
 disclaimer_en: You may qualify for Rajasthan Old-Age Pension. Approval is not guaranteed; the department decides.
 apply_route:

@@ -6,8 +6,8 @@ state: all
 category: agriculture
 source_url: https://pmkisan.gov.in/
 last_verified: "2026-10-20"
-benefit_summary_en: Direct income support transferred in periodic installments to eligible landholding farmer families across India (TODO_VERIFY current installment schedule on pmkisan.gov.in).
-benefit_summary_hi: Patra bhoomi-dharak kisan parivaron ke liye seedhe bank khate mein kisan samman sahayata (TODO_VERIFY pmkisan.gov.in par).
+benefit_summary_en: "Direct income support transferred in periodic installments to eligible landholding farmer families across India (exact amount: check pmkisan.gov.in / e-Mitra / 181)."
+benefit_summary_hi: "Patra bhoomi-dharak kisan parivaron ke liye seedhe bank khate mein kisan samman sahayata (sahi rashi: pmkisan.gov.in / e-Mitra / 181 par jaanchein)."
 disclaimer_hi: Aapko PM-KISAN ka labh mil sakta hai. Pakka nahi, krishi vibhag aur patwari satyapan ke baad faisla hoga.
 disclaimer_en: You may qualify for PM-KISAN. Eligibility is confirmed only after land record verification.
 apply_route:

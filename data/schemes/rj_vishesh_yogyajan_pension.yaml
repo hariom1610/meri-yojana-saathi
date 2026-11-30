@@ -6,8 +6,8 @@ state: rajasthan
 category: disability
 source_url: https://ssp.rajasthan.gov.in/
 last_verified: "2026-10-15"
-benefit_summary_en: Monthly pension support for eligible persons with 40% or more benchmark disability residing in Rajasthan (TODO_VERIFY latest monthly rate on SSP portal).
-benefit_summary_hi: Rajasthan ke 40 pratishat ya adhik divyangta wale patra nagarikon ke liye masik pension sahayata (TODO_VERIFY SSP portal par).
+benefit_summary_en: "Monthly pension support for eligible persons with 40% or more benchmark disability residing in Rajasthan (exact amount: check the official SSP portal / e-Mitra / 181)."
+benefit_summary_hi: "Rajasthan ke 40 pratishat ya adhik divyangta wale patra nagarikon ke liye masik pension sahayata (sahi rashi: SSP portal / e-Mitra / 181 par jaanchein)."
 disclaimer_hi: Aapko divyang pension mil sakti hai. Pakka nahi, vibhag faisla karega.
 disclaimer_en: You may qualify for Rajasthan Disability Pension. Final approval rests with the department.
 apply_route:

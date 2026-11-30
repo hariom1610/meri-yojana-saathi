@@ -94,7 +94,10 @@ def build_router(orchestrator: DialogueOrchestrator, settings: Settings) -> APIR
 
     @router.post("/call/resume")
     def resume_call(req: StartCallRequest):
-        session, resumed = orchestrator.resume_dropped_call(req.phone_number)
+        try:
+            session, resumed = orchestrator.resume_dropped_call(req.phone_number)
+        except PermissionError as exc:
+            raise HTTPException(status_code=429, detail=str(exc)) from exc
         return {"resumed_from_consent_store": resumed, "session": session.model_dump()}
 
     @router.post("/call/delete-data")

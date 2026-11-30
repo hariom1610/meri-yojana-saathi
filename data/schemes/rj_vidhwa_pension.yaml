@@ -6,8 +6,8 @@ state: rajasthan
 category: pension
 source_url: https://ssp.rajasthan.gov.in/
 last_verified: "2026-10-15"
-benefit_summary_en: Monthly pension support for eligible widows, divorced, or abandoned women domiciled in Rajasthan. Exact slab amount varies by age and state revision (TODO_VERIFY current slab on SSP portal).
-benefit_summary_hi: Rajasthan ki patra vidhwa, talakshuda ya parityakta mahilaon ke liye masik pension sahayata. Sahi rashi umra aur sarkari aadesh par nirbhar karti hai (TODO_VERIFY SSP portal par).
+benefit_summary_en: "Monthly pension support for eligible widows, divorced, or abandoned women domiciled in Rajasthan. Exact slab amount varies by age and state revision (exact amount: check the official SSP portal / e-Mitra / 181)."
+benefit_summary_hi: "Rajasthan ki patra vidhwa, talakshuda ya parityakta mahilaon ke liye masik pension sahayata. Sahi rashi umra aur sarkari aadesh par nirbhar karti hai (sahi rashi: SSP portal / e-Mitra / 181 par jaanchein)."
 disclaimer_hi: Aapko vidhwa pension mil sakti hai. Pakka nahi, samajik nyay vibhag faisla karega.
 disclaimer_en: You may qualify for the Rajasthan Widow Pension. Approval is not guaranteed; the Social Justice Department decides.
 apply_route:

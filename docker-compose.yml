@@ -11,6 +11,7 @@ services:
       - APP_ENV=prototype
       - DATA_DIR=/app/data
       - DB_PATH=/tmp/yojana_consent.db
+      - MAX_CALLS_PER_DAY=1000
       # Optional keys: app boots and runs completely in deterministic local mode if omitted
       - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
       - SARVAM_API_KEY=${SARVAM_API_KEY:-}

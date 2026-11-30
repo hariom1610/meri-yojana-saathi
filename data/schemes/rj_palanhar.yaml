@@ -6,8 +6,8 @@ state: rajasthan
 category: child_welfare
 source_url: https://sje.rajasthan.gov.in/
 last_verified: "2026-10-15"
-benefit_summary_en: Monthly upbringing and education grant for caregivers raising orphaned children or children of eligible widows/divyang parents in Rajasthan (TODO_VERIFY current age-wise grant on SJE portal).
-benefit_summary_hi: Vidhwa mata ya anath bacchon ke palan-poshan aur padhai ke liye masik sahayata (TODO_VERIFY SJE Rajasthan portal par).
+benefit_summary_en: "Monthly upbringing and education grant for caregivers raising orphaned children or children of eligible widows/divyang parents in Rajasthan (exact amount: check the official SJE portal / e-Mitra / 181)."
+benefit_summary_hi: "Vidhwa mata ya anath bacchon ke palan-poshan aur padhai ke liye masik sahayata (sahi rashi: SJE Rajasthan portal / e-Mitra / 181 par jaanchein)."
 disclaimer_hi: Aapko Palanhar Yojana ka labh mil sakta hai. Pakka nahi, samajik nyay vibhag faisla karega.
 disclaimer_en: You may qualify for Rajasthan Palanhar Yojana. Approval is decided by SJE Department.
 apply_route:

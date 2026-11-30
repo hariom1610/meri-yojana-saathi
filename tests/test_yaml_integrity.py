@@ -24,7 +24,8 @@ def test_all_six_schemes_load_and_have_valid_source_urls():
     }
     for s in kb.schemes:
         assert s["source_url"].startswith("https://")
-        assert "TODO_VERIFY" in s["benefit_summary_en"]
+        assert "TODO_VERIFY" not in s["benefit_summary_en"]
+        assert "TODO_VERIFY" not in s["benefit_summary_hi"]
         assert len(s["required_documents"]) >= 3
 
 

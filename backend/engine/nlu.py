@@ -3,9 +3,156 @@
 from __future__ import annotations
 
 import re
+import unicodedata
 from dataclasses import dataclass, field
 from typing import Any, Optional
 from backend.models import CallerSlots
+
+_DEVANAGARI_DIGITS = str.maketrans("०१२३४५६७८९", "0123456789")
+
+# Ordered multi-word phrases first, then single-word Devanagari -> Latin mappings.
+_DEVANAGARI_PHRASE_MAP: list[tuple[str, str]] = [
+    ("जन आधार", "jan aadhaar"),
+    ("डेटा डिलीट", "data delete"),
+    ("डाटा डिलीट", "data delete"),
+    ("दोबारा बोलो", "dobara bolo"),
+    ("खाना नहीं", "khana nahi"),
+    ("नहीं आया", "nahi aaya"),
+]
+
+_DEVANAGARI_WORD_MAP: dict[str, str] = {
+    "पति": "pati",
+    "गुजर": "guzar",
+    "गए": "gaye",
+    "गये": "gaye",
+    "साल": "saal",
+    "बरस": "baras",
+    "हां": "haan",
+    "हांजी": "haanji",
+    "जी": "haan",
+    "नहीं": "nahi",
+    "नही": "nahi",
+    "ना": "na",
+    "कोटा": "kota",
+    "जयपुर": "jaipur",
+    "विधवा": "vidhwa",
+    "किसान": "kisan",
+    "खेती": "kheti",
+    "बीघा": "bigha",
+    "हेक्टेयर": "hectare",
+    "हजार": "hazar",
+    "लाख": "lakh",
+    "बैंक": "bank",
+    "खाता": "khata",
+    "पेंशन": "pension",
+    "आधार": "aadhaar",
+    "दिव्यांग": "divyang",
+    "बच्चे": "bacche",
+    "बच्चा": "bacche",
+    "मजदूर": "mazdoor",
+    "तलाक": "talak",
+    "अकेला": "akele",
+    "अकेली": "akele",
+    "आवेदन": "aavedan",
+    "स्टेटस": "status",
+    "हिंदी": "hindi",
+    "हिन्दी": "hindi",
+    "अंग्रेजी": "english",
+    "इंग्लिश": "english",
+    "मराठी": "marathi",
+    "तमिल": "tamil",
+    "हाड़ौती": "hadoti",
+    "हाडौती": "hadoti",
+    "मारवाड़ी": "marwari",
+    "राजस्थानी": "rajasthani",
+    "मारपीट": "maarpeet",
+    "भूखा": "bhookh",
+    "भूख": "bhookh",
+    "भूखे": "bhookh",
+    "लाडपुरा": "ladpura",
+    "सांगोद": "sangod",
+    "कैथून": "kaithoon",
+    "सांगानेर": "sanganer",
+    "बस्सी": "bassi",
+    "आमेर": "amer",
+    "डिलीट": "delete",
+    "डेटा": "data",
+    "डाटा": "data",
+    "हटाओ": "hatao",
+    "दोबारा": "dobara",
+    "बोलो": "bolo",
+    "धीरे": "dheere",
+    "रुका": "ruka",
+    "अटका": "atka",
+    "नामंजूर": "namanzoor",
+    "हाल": "haal",
+    "चेक": "check",
+    "मेरे": "mere",
+    "मेरा": "mera",
+    "मेरी": "meri",
+    "मैं": "main",
+    "की": "ki",
+    "का": "ka",
+    "के": "ke",
+    "हूं": "hoon",
+    "हूँ": "hoon",
+    "हैं": "hain",
+    "है": "hai",
+    "से": "se",
+    "हो": "ho",
+    "करो": "karo",
+    "सेव": "save",
+    "मत": "mat",
+    "कोई": "koi",
+    "खाना": "khana",
+    "पैसा": "paisa",
+    "पैसे": "paisa",
+    "कमाई": "kamai",
+    "आय": "aay",
+    "जमीन": "zameen",
+    "उम्र": "umra",
+    "उमर": "umra",
+    "नंबर": "number",
+    "ठीक": "theek",
+    "सही": "sahi",
+    "महीना": "mahina",
+    "शादीशुदा": "shadishuda",
+    "अविवाहित": "avivahit",
+    "महिला": "mahila",
+    "औरत": "aurat",
+    "पुरुष": "purush",
+    "आदमी": "aadmi",
+    "कागज": "kagaz",
+    "कागजात": "kagaz",
+    "मदद": "madad",
+    "योजना": "yojana",
+    "और": "aur",
+    "आया": "aaya",
+}
+
+
+def normalize_devanagari(text: str) -> str:
+    """Convert Devanagari digits/words into the Latin tokens expected by deterministic regexes."""
+    if not text:
+        return ""
+    # Convert Devanagari digits to ASCII digits
+    normalized = text.translate(_DEVANAGARI_DIGITS)
+    # Decompose so precomposed nukta chars (e.g. ज़ U+095B) split into base + U+093C, strip nukta, recompose
+    normalized = unicodedata.normalize("NFD", normalized).replace("\u093c", "")
+    normalized = unicodedata.normalize("NFC", normalized)
+    # Unify हाँ / हां (and हाँजी / हांजी)
+    normalized = normalized.replace("हाँ", "हां")
+
+    # Replace multi-word phrases first, then whole single words, padded with spaces
+    for phrase, latin in _DEVANAGARI_PHRASE_MAP:
+        pat = rf"(?<![\u0900-\u097F]){re.escape(phrase)}(?![\u0900-\u097F])"
+        normalized = re.sub(pat, f" {latin} ", normalized)
+
+    for word, latin in _DEVANAGARI_WORD_MAP.items():
+        pat = rf"(?<![\u0900-\u097F]){re.escape(word)}(?![\u0900-\u097F])"
+        normalized = re.sub(pat, f" {latin} ", normalized)
+
+    return re.sub(r"\s+", " ", normalized).strip()
 
 
 @dataclass
@@ -75,7 +222,7 @@ def parse_utterance(
 ) -> NLUResult:
     """Extract canonical fields, intents, and contradictions from Hindi/Hadoti/Marwari/English/Marathi/Tamil speech."""
     res = NLUResult()
-    raw = (text or "").strip()
+    raw = normalize_devanagari(text or "").strip()
     low = raw.lower()
     tokens = set(re.findall(r"[a-z]+", low))
 
@@ -228,7 +375,8 @@ def parse_utterance(
             extracted["existing_pension"] = False
 
     # 11. Application number (6-10 digits, avoiding 10-digit Indian mobile numbers when awaiting phone)
-    digits_only = re.findall(r"\b(\d{6,10})\b", raw.replace("-", "").replace(" ", ""))
+    compact_digits_text = re.sub(r"(?<=\d)[\s-]+(?=\d)", "", raw)
+    digits_only = re.findall(r"\b(\d{6,10})\b", compact_digits_text)
     if awaiting_field == "family_phone":
         phone_m = re.search(r"\b([6-9]\d{9})\b", re.sub(r"[\s-]", "", raw))
         if phone_m:

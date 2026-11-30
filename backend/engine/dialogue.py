@@ -15,7 +15,7 @@ from backend.adapters.speech_adapter import SpeechAdapterRegistry
 from backend.adapters.telephony_adapter import TelephonyAdapter
 from backend.engine.rule_loader import KnowledgeBase
 from backend.engine.eligibility import evaluate_schemes, next_missing_slot
-from backend.engine.nlu import parse_utterance
+from backend.engine.nlu import normalize_devanagari, parse_utterance
 from backend.engine.checklist import build_checklist, format_sms_checklist
 from backend.engine.kiosk import find_nearest_kiosk
 from backend.engine.status import lookup_application_status
@@ -247,7 +247,7 @@ class DialogueOrchestrator:
             if nlu.is_yes:
                 # Re-process confirmed utterance at high confidence
                 nlu = parse_utterance(pending_text, session.slots, awaiting_field=awaiting)
-                cleaned_text = pending_text
+                cleaned_text = normalize_devanagari(pending_text).strip() or pending_text
             else:
                 # Fall back dialect -> nearest major language -> Hindi
                 fallback_lang = self.speech.resolve_fallback_language(session.language)
@@ -275,9 +275,10 @@ class DialogueOrchestrator:
             new_val = session.pending_contradiction["new_value"]
             old_val = session.pending_contradiction["old_value"]
             session.pending_contradiction = None
-            if nlu.is_yes or str(new_val).lower() in cleaned_text.lower():
+            normalized_reply = normalize_devanagari(cleaned_text).lower()
+            if nlu.is_yes or str(new_val).lower() in normalized_reply:
                 setattr(session.slots, field_name, new_val)
-            elif nlu.is_no or str(old_val).lower() in cleaned_text.lower():
+            elif nlu.is_no or str(old_val).lower() in normalized_reply:
                 setattr(session.slots, field_name, old_val)
         elif nlu.contradictions:
             c = nlu.contradictions[0]
@@ -583,8 +584,9 @@ class DialogueOrchestrator:
         saved = self.consent_store.load_by_phone_hash(phone_h)
 
         if not saved:
-            sess, _ = self.start_call(phone_number, call_type="missed_call_callback")
-            assert sess is not None
+            sess, error = self.start_call(phone_number, call_type="missed_call_callback")
+            if sess is None:
+                raise PermissionError(error or "Daily limit reached.")
             return sess, False
 
         session = CallSession(

@@ -6,8 +6,8 @@ state: all
 category: food_security
 source_url: https://nfsa.gov.in/
 last_verified: "2026-10-20"
-benefit_summary_en: Subsidised monthly foodgrains for eligible low-income, Antyodaya, and priority households through Fair Price Shops (TODO_VERIFY current state entitlement on food.rajasthan.gov.in / nfsa.gov.in).
-benefit_summary_hi: Patra garib aur prathmikta wale parivaron ke liye saste dar par masik rashan (TODO_VERIFY food.rajasthan.gov.in par).
+benefit_summary_en: "Subsidised monthly foodgrains for eligible low-income, Antyodaya, and priority households through Fair Price Shops (exact entitlement: check food.rajasthan.gov.in / nfsa.gov.in / e-Mitra / 181)."
+benefit_summary_hi: "Patra garib aur prathmikta wale parivaron ke liye saste dar par masik rashan (sahi matra: food.rajasthan.gov.in / e-Mitra / 181 par jaanchein)."
 disclaimer_hi: Aap NFSA rashan yojana ke patra ho sakte hain. Pakka nahi, khadya vibhag ya SDM office faisla karega.
 disclaimer_en: Your household may qualify for NFSA subsidised ration. Final inclusion is decided by the Food & Civil Supplies Department.
 apply_route:
